@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@mipmap/ic_launcher_winter_background" />
-    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-    <monochrome android:drawable="@drawable/ic_monochrome" />
+    <background android:drawable="@color/lastgram_icon_winter" />
+    <foreground android:drawable="@drawable/ic_lastgram_mark" />
+    <monochrome android:drawable="@drawable/ic_lastgram_monochrome" />
 </adaptive-icon>

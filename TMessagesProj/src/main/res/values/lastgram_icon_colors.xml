@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lastgram_icon_beta">#344CC6</color>
+    <color name="lastgram_icon_winter">#2C7294</color>
+    <color name="lastgram_icon_orbit">#242D53</color>
+    <color name="lastgram_icon_editor">#42516B</color>
+    <color name="lastgram_icon_invincible">#225D9B</color>
+    <color name="lastgram_icon_ice_age">#306C85</color>
+    <color name="lastgram_icon_cyberpunk">#5141A1</color>
+    <color name="lastgram_icon_space">#202842</color>
+    <color name="lastgram_icon_sunset">#B74B62</color>
+    <color name="lastgram_icon_amethyst">#7552AF</color>
+    <color name="lastgram_icon_aurora">#176E76</color>
+    <color name="lastgram_icon_google">#E9EFFD</color>
+</resources>

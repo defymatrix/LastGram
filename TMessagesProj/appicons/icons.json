@@ -10,13 +10,19 @@
       "background": "@color/ic_background",
       "round": true,
       "author": "lastgram",
-      "foreground": "@drawable/ic_lastgram_mark"
+      "foreground": "@drawable/ic_lastgram_mark",
+      "monochrome": "@drawable/ic_lastgram_monochrome",
+      "legacy": false
     },
     {
       "id": "beta",
       "resource": "ic_launcher_beta",
-      "monochrome": "@drawable/ic_monochrome_beta",
-      "assetsOnly": true
+      "monochrome": "@drawable/ic_lastgram_monochrome",
+      "assetsOnly": true,
+      "background": "@color/lastgram_icon_beta",
+      "foreground": "@drawable/ic_lastgram_mark",
+      "legacy": false,
+      "author": "lastgram"
     },
     {
       "id": "winter",
@@ -24,7 +30,10 @@
       "descriptionRes": "AppIconWinterInfo",
       "foreground": "@drawable/ic_lastgram_mark",
       "availability": "winter",
-      "author": "lastgram"
+      "author": "lastgram",
+      "background": "@color/lastgram_icon_winter",
+      "monochrome": "@drawable/ic_lastgram_monochrome",
+      "legacy": false
     },
     {
       "id": "monet",
@@ -32,7 +41,7 @@
       "descriptionRes": "AppIconMonetInfo",
       "background": "@color/ic_background_monet",
       "foreground": "@drawable/ic_foreground_monet",
-      "monochrome": "none",
+      "monochrome": "@drawable/ic_lastgram_monochrome",
       "availability": "monet",
       "legacy": false,
       "author": "lastgram"
@@ -41,15 +50,21 @@
       "id": "orbit",
       "titleRes": "AppIconOrbit",
       "descriptionRes": "AppIconOrbitInfo",
-      "background": "@color/ic_background",
-      "monochrome": "@drawable/ic_monochrome_orbit",
-      "author": "lastgram"
+      "background": "@color/lastgram_icon_orbit",
+      "monochrome": "@drawable/ic_lastgram_monochrome",
+      "author": "lastgram",
+      "foreground": "@drawable/ic_lastgram_mark",
+      "legacy": false
     },
     {
       "id": "editor",
       "titleRes": "AppIconEditor",
       "descriptionRes": "AppIconEditorInfo",
-      "author": "lastgram"
+      "author": "lastgram",
+      "background": "@color/lastgram_icon_editor",
+      "foreground": "@drawable/ic_lastgram_mark",
+      "monochrome": "@drawable/ic_lastgram_monochrome",
+      "legacy": false
     },
     {
       "id": "mole",
@@ -101,7 +116,11 @@
       "id": "invincible",
       "titleRes": "AppIconInvincible",
       "descriptionRes": "AppIconInvincibleInfo",
-      "author": "lastgram"
+      "author": "lastgram",
+      "background": "@color/lastgram_icon_invincible",
+      "foreground": "@drawable/ic_lastgram_mark",
+      "monochrome": "@drawable/ic_lastgram_monochrome",
+      "legacy": false
     },
     {
       "id": "flappy",
@@ -117,7 +136,11 @@
       "id": "ice_age",
       "titleRes": "AppIconIceAge",
       "descriptionRes": "AppIconIceAgeInfo",
-      "author": "lastgram"
+      "author": "lastgram",
+      "background": "@color/lastgram_icon_ice_age",
+      "foreground": "@drawable/ic_lastgram_mark",
+      "monochrome": "@drawable/ic_lastgram_monochrome",
+      "legacy": false
     },
     {
       "id": "fish",
@@ -143,16 +166,21 @@
       "id": "cyberpunk",
       "titleRes": "AppIconCyberpunk",
       "descriptionRes": "AppIconCyberpunkInfo",
-      "background": "@color/ic_background_cyberpunk",
-      "monochrome": "@drawable/ic_monochrome_cyberpunk",
-      "author": "lastgram"
+      "background": "@color/lastgram_icon_cyberpunk",
+      "monochrome": "@drawable/ic_lastgram_monochrome",
+      "author": "lastgram",
+      "foreground": "@drawable/ic_lastgram_mark",
+      "legacy": false
     },
     {
       "id": "space",
       "titleRes": "AppIconSpace",
       "descriptionRes": "AppIconSpaceInfo",
-      "monochrome": "@drawable/ic_monochrome_space",
-      "author": "lastgram"
+      "monochrome": "@drawable/ic_lastgram_monochrome",
+      "author": "lastgram",
+      "background": "@color/lastgram_icon_space",
+      "foreground": "@drawable/ic_lastgram_mark",
+      "legacy": false
     },
     {
       "id": "jellyfish",
@@ -168,19 +196,31 @@
       "id": "sunset",
       "titleRes": "AppIconSunset",
       "descriptionRes": "AppIconSunsetInfo",
-      "author": "lastgram"
+      "author": "lastgram",
+      "background": "@color/lastgram_icon_sunset",
+      "foreground": "@drawable/ic_lastgram_mark",
+      "monochrome": "@drawable/ic_lastgram_monochrome",
+      "legacy": false
     },
     {
       "id": "amethyst",
       "titleRes": "AppIconAmethyst",
       "descriptionRes": "AppIconAmethystInfo",
-      "author": "lastgram"
+      "author": "lastgram",
+      "background": "@color/lastgram_icon_amethyst",
+      "foreground": "@drawable/ic_lastgram_mark",
+      "monochrome": "@drawable/ic_lastgram_monochrome",
+      "legacy": false
     },
     {
       "id": "aurora",
       "titleRes": "AppIconAurora",
       "descriptionRes": "AppIconAuroraInfo",
-      "author": "lastgram"
+      "author": "lastgram",
+      "background": "@color/lastgram_icon_aurora",
+      "foreground": "@drawable/ic_lastgram_mark",
+      "monochrome": "@drawable/ic_lastgram_monochrome",
+      "legacy": false
     },
     {
       "id": "osu",
@@ -191,9 +231,11 @@
       "id": "google",
       "titleRes": "AppIconGoogle",
       "descriptionRes": "AppIconGoogleInfo",
-      "background": "@color/white",
-      "monochrome": "@drawable/ic_monochrome_google",
-      "author": "lastgram"
+      "background": "@color/lastgram_icon_google",
+      "monochrome": "@drawable/ic_lastgram_monochrome",
+      "author": "lastgram",
+      "foreground": "@drawable/ic_lastgram_mark_ink",
+      "legacy": false
     },
     {
       "id": "google26",

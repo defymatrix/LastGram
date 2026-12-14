@@ -102,15 +102,15 @@ public final class AppIcon {
     }
 
     public int getBackground() {
-        return isDefault() && BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_background : background;
+        return isDefault() && BuildVars.isBetaApp() ? R.color.lastgram_icon_beta : background;
     }
 
     public boolean isBackgroundColor() {
-        return backgroundIsColor && !(isDefault() && BuildVars.isBetaApp());
+        return (isDefault() && BuildVars.isBetaApp()) || backgroundIsColor;
     }
 
     public int getForeground() {
-        return isDefault() && BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_foreground : foreground;
+        return isDefault() && BuildVars.isBetaApp() ? R.drawable.ic_lastgram_mark : foreground;
     }
 
     public CharSequence getTitle() {
