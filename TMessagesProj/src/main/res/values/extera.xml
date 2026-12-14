@@ -871,7 +871,7 @@
     <string name="SupporterCustomBadgeChoose">Choose Your Badge</string>
     <string name="SupporterCustomBadgeChooseInstantInfo">Right after payment, tap the badge in your profile to set any emoji and an optional caption.</string>
     <string name="DonationIssues">Payment Issues</string>
-    <string name="DonationIssuesInfo">For help, open an issue in LastGram's GitHub repository.</string>
+    <string name="DonationIssuesInfo">For help, open an issue in the LastGram GitHub repository.</string>
     <string name="SupporterBadgeEditTitle">Your Badge</string>
     <string name="SupporterBadgeEditInfo">Tap the badge to choose any emoji.</string>
     <string name="SupporterBadgeCaptionInfo">Everyone sees the caption when they tap your badge. {name} becomes your name; **bold**, [links](url) and @usernames are supported.</string>
