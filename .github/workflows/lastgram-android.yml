@@ -120,6 +120,9 @@ jobs:
 
       - name: Configure Gradle and dependency caching
         uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          # The dedicated CI branch is not the default branch, so allow it to save cache state.
+          cache-read-only: false
 
       - name: Restore private build configuration
         shell: bash
