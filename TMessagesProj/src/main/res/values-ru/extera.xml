@@ -25,10 +25,10 @@
     <string name="PrivacyAndDiagnostics">Конфиденциальность и диагностика</string>
     <string name="DataAndAccount">Данные и аккаунт</string>
     <string name="Categories">Категории</string>
-    <string name="Developer">**%1$s** является участником команды разработчиков **LastGram**.</string>
-    <string name="DeveloperCompact">Участник команды разработчиков **LastGram**.</string>
-    <string name="Supporter">**%1$s** поддержал(а) разработку **LastGram** и получил(а) уникальный значок.</string>
-    <string name="OfficialChannel">**%1$s** является официальным ресурсом **LastGram**.</string>
+    
+    
+    
+    
     <string name="NoSuchSetting">Похоже, что такой настройки пока нет.</string>
     <string name="SettingLinkToSavedMessages">Ссылка на настройку отправлена в **Избранное**.</string>
     <string name="SettingLinkToUser">Ссылка на настройку отправлена **%1$s**.</string>
@@ -1106,7 +1106,7 @@
 
     <!-- Поддержка разработки -->
     <string name="SupportDevelopment">Поддержать разработку</string>
-    <string name="SupportDevelopmentInfo">Поддерживая проект, вы не только вносите вклад в его развитие, но и получаете уникальный значок.</string>
+    
     <string name="MakeDonation">Сделать пожертвование</string>
     <string name="DonateApp">Карта, СБП или криптовалюта</string>
     <string name="DonateAppInfo">Оплатите %1$s картой, по СБП или криптовалютой.</string>
@@ -1127,11 +1127,11 @@
     <string name="SupporterBadgeReset">Сбросить значок</string>
     <string name="SupporterBadgeName">Стрелка %1$s</string>
     <string name="SupporterBadgeNameCustom">Значок %1$s</string>
-    <string name="SupporterOtherTitle">**%1$s** поддерживает LastGram</string>
+    
     <string name="SupporterOtherSubtitle">Поддержавшие получают:</string>
     <string name="SupporterHowToGet">Как получить</string>
     <string name="SupporterPerkBadge">Номерной значок</string>
-    <string name="SupporterPerkBadgeInfo">Значок с вашим номером рядом с именем, его видят пользователи LastGram.</string>
+    
     <string name="SupporterPerkNowPlaying">Сейчас играет</string>
     <string name="SupporterPerkNowPlayingInfo">Показывайте в профиле трек, который играет в Last.fm или stats.fm.</string>
     <string name="SupporterPerkRegDate">Даты регистрации</string>
@@ -1161,7 +1161,7 @@
     <string name="BoostyPeopleCount_few">%1$d человека</string>
     <string name="BoostyPeopleCount_many">%1$d человек</string>
     <string name="BoostyPeopleCount_other">%1$d человек</string>
-    <string name="BoostyInfo">Активно поддерживают **LastGram** на **Boosty**.</string>
+    
     <string name="BoostyInfo2">Спасибо за вашу поддержку!</string>
 
     <!-- Контекстное меню кнопок бота -->

@@ -25,10 +25,10 @@
     <string name="PrivacyAndDiagnostics">Privacy &amp; Diagnostics</string>
     <string name="DataAndAccount">Data &amp; Account</string>
     <string name="Categories">Categories</string>
-    <string name="Developer">**%1$s** contributes to the development of **LastGram**.</string>
-    <string name="DeveloperCompact">LastGram contributor.</string>
-    <string name="Supporter">**%1$s** supported the development of **LastGram** and received a badge.</string>
-    <string name="OfficialChannel">**%1$s** is a LastGram community resource.</string>
+    <string name="Developer">**%1$s** has a contributor badge.</string>
+    <string name="DeveloperCompact">Contributor badge.</string>
+    <string name="Supporter">**%1$s** has a supporter badge.</string>
+    <string name="OfficialChannel">**%1$s** has a legacy community badge.</string>
     <string name="NoSuchSetting">It seems that such a setting does not exist.</string>
     <string name="SettingLinkToSavedMessages">Setting link sent to **Saved Messages**.</string>
     <string name="SettingLinkToUser">Setting link sent to **%1$s**.</string>
@@ -856,8 +856,8 @@
     <string name="ResetPreferencesInfo">Are you sure you want to reset **all** LastGram preferences to their defaults?</string>
 
     <!-- Donates -->
-    <string name="SupportDevelopment">Support Development</string>
-    <string name="SupportDevelopmentInfo">By supporting the project, you not only contribute to its development but also get a unique badge.</string>
+    <string name="SupportDevelopment">Support</string>
+    <string name="SupportDevelopmentInfo">Supporter payments are not available in LastGram.</string>
     <string name="MakeDonation">Make a Donation</string>
     <string name="DonateApp">Card, SBP or Crypto</string>
     <string name="DonateAppInfo">Pay %1$s by card, SBP or crypto.</string>
@@ -878,11 +878,11 @@
     <string name="SupporterBadgeReset">Reset to Default</string>
     <string name="SupporterBadgeName">Arrow Badge %1$s</string>
     <string name="SupporterBadgeNameCustom">Badge %1$s</string>
-    <string name="SupporterOtherTitle">**%1$s** supports LastGram</string>
+    <string name="SupporterOtherTitle">**%1$s** has a supporter badge</string>
     <string name="SupporterOtherSubtitle">Supporters get these perks:</string>
     <string name="SupporterHowToGet">How to Get</string>
     <string name="SupporterPerkBadge">Numbered Badge</string>
-    <string name="SupporterPerkBadgeInfo">A badge with your number next to your name, visible to other LastGram users.</string>
+    <string name="SupporterPerkBadgeInfo">A numbered badge next to your name.</string>
     <string name="SupporterPerkNowPlaying">Now Playing</string>
     <string name="SupporterPerkNowPlayingInfo">Show the track you\'re playing on Last.fm or stats.fm in your profile.</string>
     <string name="SupporterPerkRegDate">Registration Dates</string>
@@ -913,7 +913,7 @@
     <string name="BoostyPeopleCount_few">%1$d people</string>
     <string name="BoostyPeopleCount_many">%1$d people</string>
     <string name="BoostyPeopleCount_other">%1$d people</string>
-    <string name="BoostyInfo">Support the continued development of **LastGram**.</string>
+    <string name="BoostyInfo">Supporter payments are not available in LastGram.</string>
     <string name="BoostyInfo2">Thank you for your support!</string>
 
     <!-- Plugins -->
