@@ -36,14 +36,14 @@ API_KEYS*
 # Debug / share artifacts
 **.patch
 **.sqlite
-**.db
+*.db
 *-shm
 *-wal
 
 # OpenCode files
 **.project
 **/.settings
-**/.classpath
+**.classpath
 
 # Private LastGram build configuration (restored by GitHub Actions)
 TMessagesProj/google-services.json

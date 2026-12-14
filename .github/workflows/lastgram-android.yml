@@ -109,7 +109,9 @@ jobs:
             "build-tools;36.0.0" \
             "ndk;29.0.14206865" \
             "cmake;4.0.0"
+          set +o pipefail
           yes | sdkmanager --licenses >/dev/null
+          set -o pipefail
 
       - name: Configure Gradle and dependency caching
         uses: gradle/actions/setup-gradle@v4
