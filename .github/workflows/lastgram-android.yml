@@ -290,7 +290,7 @@ jobs:
       - name: Upload signed APKs as workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: LastGram-${{ github.ref_name }}-signed-apks
+          name: LastGram-${{ github.run_id }}-${{ github.run_attempt }}-signed-apks
           path: dist/*
           if-no-files-found: error
           retention-days: 14
