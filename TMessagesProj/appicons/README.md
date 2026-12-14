@@ -22,7 +22,7 @@ appicons/
   <author>/<icon id>/ic_launcher_monochrome.(svg|png|webp)   optional
 ```
 
-`<author>` is the Telegram username of the contest author, or `exteragram` for the fork's own icons.
+`<author>` is the Telegram username of the contest author, or `lastgram` for LastGram's own icons.
 Raster masters must be square and at least 432x432; SVG must use the 108x108 adaptive icon canvas.
 
 ## icons.json

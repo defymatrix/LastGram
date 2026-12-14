@@ -14,7 +14,6 @@
 
 package com.exteragram.messenger.api.network
 
-import com.exteragram.messenger.debug.disableApiRequests
 import com.exteragram.messenger.utils.network.ExteraHttpClient
 import com.google.gson.GsonBuilder
 import okhttp3.Protocol
@@ -25,10 +24,10 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object ApiClient {
 
-    private const val BASE_URL = "https://api.exteragram.app/api/v1/"
+    private const val BASE_URL = "https://lastgram.invalid/api/v1/"
 
-    internal val requestsEnabled: Boolean
-        get() = !disableApiRequests
+    // No LastGram-owned API is configured. Keep the inherited endpoint inert.
+    internal val requestsEnabled: Boolean = false
 
     val apiService: ApiService by lazy {
         val okHttpClient = ExteraHttpClient.client.newBuilder()
@@ -40,7 +39,7 @@ object ApiClient {
                         .request(chain.request())
                         .protocol(Protocol.HTTP_1_1)
                         .code(503)
-                        .message("extera API requests disabled")
+                        .message("LastGram remote services are not configured")
                         .body(ByteArray(0).toResponseBody())
                         .build()
                 }

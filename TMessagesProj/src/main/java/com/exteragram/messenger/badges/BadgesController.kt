@@ -21,7 +21,6 @@ import com.exteragram.messenger.api.dto.BadgeDTO
 import com.exteragram.messenger.api.dto.ProfileDTO
 import com.exteragram.messenger.api.model.ProfileStatus
 import com.exteragram.messenger.badges.source.ApiBadgeSource
-import com.exteragram.messenger.components.SupporterBottomSheet
 import com.exteragram.messenger.components.supporter.SupporterEnterFrom
 import com.exteragram.messenger.utils.backgroundScope
 import com.exteragram.messenger.utils.chats.ChatUtils
@@ -70,20 +69,13 @@ object BadgesController {
             } catch (t: Throwable) {
                 FileLog.e(t)
             }
-            val schemaStale = ApiController.isProfilesSchemaStale()
-            AndroidUtilities.runOnUIThread {
-                notifyBadgesChanged()
-                if (!schemaStale) SupporterWelcomeController.check()
-            }
+            AndroidUtilities.runOnUIThread { notifyBadgesChanged() }
         }
     }
 
     fun onProfilesSynced(profiles: List<ProfileDTO>) {
         apiBadgeSource.applySync(profiles)
-        AndroidUtilities.runOnUIThread {
-            notifyBadgesChanged()
-            SupporterWelcomeController.check()
-        }
+        AndroidUtilities.runOnUIThread { notifyBadgesChanged() }
     }
 
     private fun notifyBadgesChanged() {
@@ -233,19 +225,18 @@ object BadgesController {
     ) {
         user ?: return
         val isDev = isDeveloper(user)
-        if (!isDev && user.id == UserConfig.getInstance(fragment.currentAccount).clientUserId && isSupporter(user.id)) {
-            SupporterBottomSheet.showAlert(fragment, null, resourcesProvider, enterFrom)
-        } else if (isDev || hasCustomBadge(user)) {
-            val badge = getBadge(user) ?: return
-            val fallbackText = LocaleController.formatString(if (isDev) R.string.Developer else R.string.Supporter, user.first_name)
-            showBadgeBulletin(fragment, badge, formatBadgeText(badge, UserObject.getUserName(user), fallbackText), resourcesProvider, fragment.currentAccount, null, if (isDev) {
-                null
-            } else {
-                Runnable { SupporterBottomSheet.showAlert(fragment, user, resourcesProvider) }
-            })
-        } else {
-            SupporterBottomSheet.showAlert(fragment, user, resourcesProvider, enterFrom)
-        }
+        if (!isDev && !hasCustomBadge(user)) return
+        val badge = getBadge(user) ?: return
+        val fallbackText = LocaleController.formatString(if (isDev) R.string.Developer else R.string.Supporter, user.first_name)
+        showBadgeBulletin(
+            fragment,
+            badge,
+            formatBadgeText(badge, UserObject.getUserName(user), fallbackText),
+            resourcesProvider,
+            fragment.currentAccount,
+            null,
+            null
+        )
     }
 
     @JvmOverloads
@@ -283,12 +274,7 @@ object BadgesController {
             LocaleController.formatString(R.string.Supporter, chat.title)
         }
         val text = formatBadgeText(badge, chat.title, fallbackText)
-        val btn = showButton ?: !(isExtera || isTrusted)
-        showBadgeBulletin(fragment, badge, text, resourcesProvider, account, containerLayout, if (btn) {
-            Runnable { SupporterBottomSheet.showAlert(fragment, chat, resourcesProvider) }
-        } else {
-            null
-        })
+        showBadgeBulletin(fragment, badge, text, resourcesProvider, account, containerLayout, null)
     }
 
     private fun showBadgeBulletin(

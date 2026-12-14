@@ -15,6 +15,7 @@
 package com.exteragram.messenger.badges
 
 import com.exteragram.messenger.api.ApiController
+import com.exteragram.messenger.api.network.ApiClient
 import com.exteragram.messenger.getApiBotInfo
 import com.exteragram.messenger.utils.network.RemoteUtils
 import org.telegram.messenger.UserConfig
@@ -29,7 +30,7 @@ object DonationLauncher {
     private const val REMOTE_NAME = "universal"
 
     @JvmStatic
-    fun isEnabled(): Boolean = donates().any { isDonationEntry(it.substringBefore('#'), it.substringAfter('#', "")) }
+    fun isEnabled(): Boolean = ApiClient.requestsEnabled && donates().any { isDonationEntry(it.substringBefore('#'), it.substringAfter('#', "")) }
 
     @JvmStatic
     fun isDonationEntry(name: String, details: String): Boolean {
@@ -48,6 +49,7 @@ object DonationLauncher {
 
     @JvmStatic
     fun open(fragment: BaseFragment, customBadge: Boolean) {
+        if (!ApiClient.requestsEnabled) return
         val activity = fragment.parentActivity ?: return
         val details = donates().map { it.substringAfter('#', "") }
         val url = if (details.any { isDonationLink(it) }) {

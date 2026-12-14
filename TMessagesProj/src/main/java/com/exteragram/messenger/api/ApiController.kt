@@ -243,6 +243,7 @@ object ApiController {
 
     @JvmStatic
     fun watchDonation(userId: Long) {
+        if (!ApiClient.requestsEnabled) return
         donationWatch?.cancel()
         val wasSupporter = BadgesController.isSupporter(userId)
         val couldChangeBadge = BadgesController.canChangeBadge(userId)

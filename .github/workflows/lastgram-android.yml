@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "bootstrap/**"
+      - "work/lastgram-rebrand"
     tags:
       - "v*"
   workflow_dispatch:
@@ -118,6 +119,13 @@ jobs:
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
 
+      - name: Install app icon generation tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y webp librsvg2-bin
+
       - name: Configure Gradle and dependency caching
         uses: gradle/actions/setup-gradle@v6.5.0
         with:
@@ -201,6 +209,7 @@ jobs:
         run: |
           set -euo pipefail
           ./gradlew --no-daemon --stacktrace --max-workers=4 \
+            :TMessagesProj:generateAppIcons \
             :TMessagesProj:assembleLiteArmv7Release \
             :TMessagesProj:assembleLiteArm64Release
 

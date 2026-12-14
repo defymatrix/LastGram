@@ -26,10 +26,7 @@ import com.exteragram.messenger.api.ApiController
 import com.exteragram.messenger.api.db.ExteraDatabase
 import com.exteragram.messenger.plugins.PythonSdkUpdateDebug
 import com.exteragram.messenger.plugins.analyzer.AnalyzerUpdateDebug
-import com.exteragram.messenger.components.SupporterBottomSheet
-import com.exteragram.messenger.components.SupporterWelcomeSheet
 import com.exteragram.messenger.preferences.BasePreferencesActivity
-import com.exteragram.messenger.utils.network.RemoteUtils
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.R
 import org.telegram.messenger.Utilities
@@ -47,15 +44,11 @@ class DebugActivity : BasePreferencesActivity() {
     enum class DebugItem {
         DEBUG_CAMERA_METRICS,
         FORCE_COMPACT_SAVED_MUSIC,
-        DISABLE_API_REQUESTS,
         DISABLE_CHAT_FADE_WALLPAPER_BLEND,
         CHAT_FADE_USE_WHITE_BACKGROUND,
         PROFILE_COLOR_DESIGN,
-        FORCE_REFRESH_REMOTE_CONFIG,
         CLEAR_DB,
         CLEAR_TRANSLATIONS,
-        SHOW_SUPPORTER_WELCOME,
-        SHOW_SUPPORTER_PROMO,
         SET_IPCONFIG_OVERRIDE,
         CLEAR_IPCONFIG_OVERRIDE,
         HEAP_MONITOR,
@@ -83,8 +76,6 @@ class DebugActivity : BasePreferencesActivity() {
             .setChecked(debugCameraMetrics))
         items.add(UItem.asCheck(DebugItem.FORCE_COMPACT_SAVED_MUSIC.getId(), "Compact Saved Music view")
             .setChecked(forceCompactSavedMusic))
-        items.add(UItem.asCheck(DebugItem.DISABLE_API_REQUESTS.getId(), "Disable exteraGram API requests")
-            .setChecked(disableApiRequests))
         items.add(UItem.asCheck(DebugItem.DISABLE_CHAT_FADE_WALLPAPER_BLEND.getId(), "Disable chat fade wallpaper blend")
             .setChecked(disableChatFadeWallpaperBlend))
         items.add(UItem.asCheck(DebugItem.CHAT_FADE_USE_WHITE_BACKGROUND.getId(), "Use windowBackgroundWhite for chat fade")
@@ -93,11 +84,8 @@ class DebugActivity : BasePreferencesActivity() {
             .setChecked(profileColorDesign))
         items.add(UItem.asShadow())
 
-        items.add(UItem.asButton(DebugItem.FORCE_REFRESH_REMOTE_CONFIG.getId(), "Refresh Remote Config"))
-        items.add(UItem.asButton(DebugItem.CLEAR_DB.getId(), "Clear exteraDatabase"))
+        items.add(UItem.asButton(DebugItem.CLEAR_DB.getId(), "Clear LastGram profile cache"))
         items.add(UItem.asButton(DebugItem.CLEAR_TRANSLATIONS.getId(), "Clear translations cache"))
-        items.add(UItem.asButton(DebugItem.SHOW_SUPPORTER_WELCOME.getId(), "Show supporter welcome sheet"))
-        items.add(UItem.asButton(DebugItem.SHOW_SUPPORTER_PROMO.getId(), "Show supporter promo sheet"))
         items.add(UItem.asShadow())
 
         items.add(UItem.asButton(DebugItem.SET_IPCONFIG_OVERRIDE.getId(), "Set ipconfigv3 override", getIpConfigOverrideValue()))
@@ -168,11 +156,9 @@ class DebugActivity : BasePreferencesActivity() {
         when (DebugItem.entries[item.id - 1]) {
             DebugItem.DEBUG_CAMERA_METRICS -> toggleBooleanSettingAndRefresh(item) { debugCameraMetrics = it }
             DebugItem.FORCE_COMPACT_SAVED_MUSIC -> toggleBooleanSettingAndRefresh(item) { forceCompactSavedMusic = it }
-            DebugItem.DISABLE_API_REQUESTS -> toggleBooleanSettingAndRefresh(item) { disableApiRequests = it }
             DebugItem.DISABLE_CHAT_FADE_WALLPAPER_BLEND -> toggleBooleanSettingAndRefresh(item) { disableChatFadeWallpaperBlend = it }
             DebugItem.CHAT_FADE_USE_WHITE_BACKGROUND -> toggleBooleanSettingAndRefresh(item) { chatFadeUseWhiteBackground = it }
             DebugItem.PROFILE_COLOR_DESIGN -> toggleBooleanSettingAndRefresh(item) { profileColorDesign = it }
-            DebugItem.FORCE_REFRESH_REMOTE_CONFIG -> RemoteUtils.forceRefresh()
             DebugItem.CLEAR_DB -> {
                 Utilities.globalQueue.postRunnable {
                     ExteraDatabase.getInstance().clearAllTables()
@@ -225,8 +211,6 @@ class DebugActivity : BasePreferencesActivity() {
                     ).show()
                 }
             }
-            DebugItem.SHOW_SUPPORTER_WELCOME -> SupporterWelcomeSheet.show(this, SupporterWelcomeSheet.MODE_GRANTED)
-            DebugItem.SHOW_SUPPORTER_PROMO -> showDialog(SupporterBottomSheet(this, null, resourceProvider))
             DebugItem.SET_IPCONFIG_OVERRIDE -> showIpConfigOverrideDialog()
             DebugItem.CLEAR_IPCONFIG_OVERRIDE -> {
                 ConnectionsManager.setDebugDnsConfigOverride(null)
