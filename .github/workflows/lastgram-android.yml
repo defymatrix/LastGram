@@ -105,13 +105,18 @@ jobs:
           set -euo pipefail
           sdkmanager --install \
             "platform-tools" \
-            "platforms;android-37" \
+            "platforms;android-37.0" \
             "build-tools;36.0.0" \
             "ndk;29.0.14206865" \
             "cmake;4.0.0"
           set +o pipefail
           yes | sdkmanager --licenses >/dev/null
           set -o pipefail
+
+          # API 37 is distributed as android-37.0; AGP 9.1.1 still looks up android-37.
+          if [[ -d "$ANDROID_HOME/platforms/android-37.0" && ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
 
       - name: Configure Gradle and dependency caching
         uses: gradle/actions/setup-gradle@v6.5.0
