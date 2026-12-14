@@ -287,6 +287,14 @@ jobs:
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
           echo "apk_files=$(printf '%s ' dist/*.apk)" >> "$GITHUB_OUTPUT"
 
+      - name: Upload signed APKs as workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LastGram-${{ github.ref_name }}-signed-apks
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Publish APK to GitHub Releases
         if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true
         shell: bash
