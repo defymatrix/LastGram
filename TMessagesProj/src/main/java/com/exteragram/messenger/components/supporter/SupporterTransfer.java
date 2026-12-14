@@ -60,7 +60,7 @@ public final class SupporterTransfer {
 
     public static void start(BaseFragment fragment, ViewGroup container, View anchor, Theme.ResourcesProvider resourcesProvider, Runnable onPicked) {
         final Activity activity = fragment.getParentActivity();
-        if (activity == null) {
+        if (activity == null || !canTransfer(fragment.getCurrentAccount())) {
             return;
         }
         final int fromAccount = fragment.getCurrentAccount();

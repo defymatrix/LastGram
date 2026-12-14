@@ -11578,7 +11578,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (BuildVars.LOGS_ENABLED) {
                     helpSectionCell = rowCount++;
                     debugHeaderRow = rowCount++;
-                    updateRemoteConfigRow = rowCount++;
                     switchBackendRow = rowCount++;
                     sendLogsRow = rowCount++;
                     sendLastLogsRow = rowCount++;

@@ -154,7 +154,7 @@ public class SupporterWelcomeSheet extends SupporterSheet {
     }
 
     public static SupporterWelcomeSheet show(BaseFragment fragment, int mode, Theme.ResourcesProvider resourcesProvider, SupporterEnterFrom enterFrom, long badgeDocumentId) {
-        if (fragment == null || fragment.getParentActivity() == null) {
+        if (fragment == null || fragment.getParentActivity() == null || !BadgesController.INSTANCE.isSupporter(UserConfig.getInstance(fragment.getCurrentAccount()).getClientUserId())) {
             return null;
         }
         SupporterWelcomeSheet sheet = new SupporterWelcomeSheet(fragment, mode, resourcesProvider);

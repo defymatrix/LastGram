@@ -136,7 +136,7 @@ public class SupporterBottomSheet extends SupporterSheet {
     }
 
     public static BottomSheet showAlert(BaseFragment fragment, TLObject previewPeer, Theme.ResourcesProvider resourcesProvider, SupporterEnterFrom enterFrom) {
-        if (fragment.getParentActivity() == null) {
+        if (fragment.getParentActivity() == null || !DonationLauncher.isEnabled()) {
             return null;
         }
         if (previewPeer == null && BadgesController.INSTANCE.isSupporter(UserConfig.getInstance(fragment.getCurrentAccount()).getClientUserId())) {
