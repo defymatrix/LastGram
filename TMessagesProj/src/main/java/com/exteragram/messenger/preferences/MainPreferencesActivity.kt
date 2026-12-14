@@ -46,7 +46,8 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         OTHER_CATEGORY,
         RELEASES,
         SOURCE_CODE,
-        REPORT_ISSUE;
+        REPORT_ISSUE,
+        UPSTREAM_SOURCE;
 
         val id: Int = ordinal + 1
     }
@@ -65,6 +66,8 @@ class MainPreferencesActivity : BasePreferencesActivity() {
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         items.add(UItem.asCustomShadow(headerSettingsCell, 198).setId(PreferenceItem.HEADER_CELL.id))
+        items.add(uButton(PreferenceItem.UPSTREAM_SOURCE, getString(R.string.LastGramUpstreamAttribution), R.drawable.pillstack_github, showDivider = false))
+        items.add(UItem.asShadow())
 
         items.add(UItem.asHeader(getString(R.string.Categories)))
         items.add(uButton(PreferenceItem.GENERAL_CATEGORY, getString(R.string.General), R.drawable.msg_media, linkAlias = "general"))
@@ -93,6 +96,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
             PreferenceItem.RELEASES -> Browser.openUrl(parentActivity, BuildVars.RELEASES_URL)
             PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, BuildVars.GITHUB_APP_URL)
             PreferenceItem.REPORT_ISSUE -> Browser.openUrl(parentActivity, "https://github.com/defymatrix/LastGram/issues/new")
+            PreferenceItem.UPSTREAM_SOURCE -> Browser.openUrl(parentActivity, "https://github.com/exteraSquad/exteraGram")
         }
     }
 
