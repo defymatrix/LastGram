@@ -549,22 +549,7 @@ public class ChatUtils {
     }
 
     public void sendBotRequest(String query, boolean cache, Utilities.Callback<String> callback) {
-        Pair<Long, String> botInfo = ExteraConfig.getApiBotInfo();
-        long botId = botInfo.first;
-        String botUsername = botInfo.second;
-
-        TLRPC.User bot = getMessagesController().getUser(botId);
-        if (bot != null) {
-            sendInlineBotRequest(bot, query, cache, res -> processBotResponse(res, callback));
-        } else {
-            resolveUser(botUsername, botId, user -> {
-                if (user != null) {
-                    sendInlineBotRequest(user, query, cache, res -> processBotResponse(res, callback));
-                } else {
-                    callback.run(null);
-                }
-            });
-        }
+        AndroidUtilities.runOnUIThread(() -> callback.run(null));
     }
 
     private void processBotResponse(TLRPC.messages_BotResults res, Utilities.Callback<String> callback) {
@@ -622,81 +607,14 @@ public class ChatUtils {
         }
     }
 
-    private static Pair<Long, String> getBotInfo() {
-        String botInfo = RemoteUtils.getStringConfigValue(RemoteUtils.SEARCH_BOT, "7424190611:tgdb_search_bot");
-        int i = botInfo.indexOf(":");
-
-        if (i != -1) {
-            try {
-                long id = Long.parseLong(botInfo.substring(0, i));
-                String name = botInfo.substring(i + 1);
-                return new Pair<>(id, name);
-            } catch (NumberFormatException e) {
-                FileLog.e(e);
-            }
-        }
-
-        return new Pair<>(7424190611L, "tgdb_search_bot");
-    }
-
+    // Unknown numeric peers are not sent to third-party lookup bots.
     private Runnable searchUser(long userId, boolean searchUser, boolean cache, Utilities.Callback<TLRPC.User> callback) {
         return searchUser(userId, searchUser, cache, callback, null);
     }
 
     private Runnable searchUser(long userId, boolean searchUser, boolean cache, Utilities.Callback<TLRPC.User> callback, Utilities.Callback<Runnable> setCancelRequest) {
-        var botInfo = getBotInfo();
-        final long bot_id = botInfo.first;
-        TLRPC.User bot = getMessagesController().getUser(bot_id);
-        if (bot == null) {
-            if (searchUser) {
-                return resolveUser(botInfo.second, bot_id, user -> searchUser(userId, false, false, callback));
-            } else {
-                callback.run(null);
-                return null;
-            }
-        }
-
-        return sendInlineBotRequest(bot, String.valueOf(userId), cache, res -> {
-            if (res == null || res.results.isEmpty()) {
-                callback.run(null);
-                return;
-            }
-            TLRPC.BotInlineResult result = res.results.get(0);
-            if (result.send_message == null || TextUtils.isEmpty(result.send_message.message)) {
-                callback.run(null);
-                return;
-            }
-            String[] lines = result.send_message.message.split("\n");
-            if (lines.length < 3) {
-                callback.run(null);
-                return;
-            }
-            var user1 = new TLRPC.TL_user();
-            for (String line : lines) {
-                line = line.replaceAll("\\p{C}", "").trim();
-                if (line.startsWith("\uD83C\uDD94")) {
-                    user1.id = Utilities.parseLong(line.replaceAll("\\D+", "").trim());
-                } else if (line.startsWith("\uD83D\uDCE7")) {
-                    user1.username = line.substring(line.indexOf('@') + 1).trim();
-                }
-            }
-            if (user1.id == 0) {
-                callback.run(null);
-                return;
-            }
-            if (user1.username != null) {
-                resolveUser(user1.username, user1.id, user -> {
-                    if (user != null) {
-                        callback.run(user);
-                    } else {
-                        user1.username = null;
-                        callback.run(user1);
-                    }
-                });
-            } else {
-                callback.run(user1);
-            }
-        }, setCancelRequest);
+        AndroidUtilities.runOnUIThread(() -> callback.run(null));
+        return null;
     }
 
     public Runnable resolveUser(String username, long userId, Utilities.Callback<TLRPC.User> callback) {
@@ -730,60 +648,7 @@ public class ChatUtils {
     }
 
     private void searchChat(long chatId, boolean search, boolean cache, Utilities.Callback<TLRPC.Chat> callback) {
-        var botInfo = getBotInfo();
-        final long bot_id = botInfo.first;
-        TLRPC.User bot = getMessagesController().getUser(bot_id);
-        if (bot == null) {
-            if (search) {
-                resolveUser(botInfo.second, bot_id, user -> searchChat(chatId, false, false, callback));
-            } else {
-                callback.run(null);
-            }
-            return;
-        }
-
-        sendInlineBotRequest(bot, String.valueOf(chatId), cache, res -> {
-            if (res == null || res.results.isEmpty()) {
-                callback.run(null);
-                return;
-            }
-            TLRPC.BotInlineResult result = res.results.get(0);
-            if (result.send_message == null || TextUtils.isEmpty(result.send_message.message)) {
-                callback.run(null);
-                return;
-            }
-            String[] lines = result.send_message.message.split("\n");
-            if (lines.length < 1) {
-                callback.run(null);
-                return;
-            }
-            var chat1 = new TLRPC.TL_channel();
-            for (String line : lines) {
-                line = line.replaceAll("\\p{C}", "").trim();
-                if (line.startsWith("\uD83C\uDD94")) {
-                    try {
-                        long parsedId = Utilities.parseLong(line.replaceAll("[^\\d-]", ""));
-                        if (String.valueOf(parsedId).startsWith("-100")) {
-                            chat1.id = Long.parseLong(String.valueOf(parsedId).substring(4));
-                        } else {
-                            chat1.id = parsedId;
-                        }
-                    } catch (Exception ignore) {
-                    }
-                } else if (line.startsWith("\uD83D\uDCE7")) {
-                    chat1.username = line.substring(line.indexOf('@') + 1).trim();
-                }
-            }
-            if (chat1.id == 0) {
-                callback.run(null);
-                return;
-            }
-            if (chat1.username != null) {
-                resolveChannel(chat1.username, chat -> callback.run(Objects.requireNonNullElse(chat, chat1)));
-            } else {
-                callback.run(chat1);
-            }
-        });
+        AndroidUtilities.runOnUIThread(() -> callback.run(null));
     }
 
     public MessagesController getMessagesController() {

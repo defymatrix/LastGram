@@ -16,7 +16,6 @@
 
 package com.exteragram.messenger
 
-import com.exteragram.messenger.adblock.backend.AdBlockManager
 import com.exteragram.messenger.icons.IconManager
 import com.exteragram.messenger.plugins.PluginsConstants
 import com.exteragram.messenger.plugins.PluginsController
@@ -33,6 +32,6 @@ internal fun startServices() {
             PluginsController.getInstance().executeOnAppEvent(PluginsConstants.APP_RESUME)
         }
     }
-    AdBlockManager.preload()
+    // Filter downloads are deferred until the in-app browser needs them.
     IconManager.prefetchCustomPacks()
 }

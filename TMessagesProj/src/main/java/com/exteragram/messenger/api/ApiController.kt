@@ -16,11 +16,6 @@ package com.exteragram.messenger.api
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import androidx.work.BackoffPolicy
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.exteragram.messenger.preferences
 import com.exteragram.messenger.api.db.DatabaseHelper
@@ -29,7 +24,6 @@ import com.exteragram.messenger.api.dto.ProfileDTO
 import com.exteragram.messenger.api.model.ProfileStatus
 import com.exteragram.messenger.api.model.ProfileType
 import com.exteragram.messenger.api.network.ApiClient
-import com.exteragram.messenger.api.worker.SyncWorker
 import com.exteragram.messenger.badges.BadgesController
 import com.exteragram.messenger.utils.backgroundScope
 import kotlinx.coroutines.CancellationException
@@ -40,12 +34,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.FileLog
-import org.telegram.ui.Components.ForegroundDetector
 import retrofit2.Response
 import java.time.Duration
 import java.time.Instant
 import java.time.format.DateTimeParseException
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 object ApiController {
@@ -72,15 +64,7 @@ object ApiController {
     @JvmStatic
     fun init() {
         if (!started.compareAndSet(false, true)) return
-        sync()
         scheduleWorker()
-        ForegroundDetector.getInstance().addListener(object : ForegroundDetector.Listener {
-            override fun onBecameForeground() {
-                sync()
-            }
-
-            override fun onBecameBackground() {}
-        })
     }
 
     @JvmStatic
@@ -311,21 +295,9 @@ object ApiController {
     @JvmStatic
     fun scheduleWorker() {
         try {
-            val constraints = Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
-                .setRequiresBatteryNotLow(true)
-                .build()
-
-            val workRequest = PeriodicWorkRequestBuilder<SyncWorker>(6, TimeUnit.HOURS)
-                .setConstraints(constraints)
-                .setBackoffCriteria(BackoffPolicy.LINEAR, FAILURE_BACKOFF, TimeUnit.MILLISECONDS)
-                .build()
-
-            WorkManager.getInstance(ApplicationLoader.applicationContext).enqueueUniquePeriodicWork(
-                "api_sync_work",
-                ExistingPeriodicWorkPolicy.UPDATE,
-                workRequest
-            )
+            // Cancel persisted work from earlier installations; never enqueue an inert API job.
+            WorkManager.getInstance(ApplicationLoader.applicationContext)
+                .cancelUniqueWork("api_sync_work")
         } catch (t: Throwable) {
             FileLog.e(t)
         }

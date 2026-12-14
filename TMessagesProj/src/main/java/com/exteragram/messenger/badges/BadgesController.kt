@@ -46,169 +46,52 @@ import java.util.function.Consumer
 
 object BadgesController {
 
-    private val scope = backgroundScope()
-    private val apiBadgeSource: ApiBadgeSource
-
-    private val trustedPluginsCache = CachedRemoteSet(RemoteUtils.TRUSTED_PLUGINS, setOf(2562664432L))
-
     private const val NAME_PLACEHOLDER = "{name}"
 
     val DEV_BADGE = BadgeDTO(5359407509327085568L, null)
     val SUPPORTER_BADGE = BadgeDTO(5391059537102927631L, null)
-    val TRUSTED_BADGE = BadgeDTO(5452008215409629764L, null) // TODO: update emoji
+    val TRUSTED_BADGE = BadgeDTO(5452008215409629764L, null)
 
-    init {
-        val profileDao = ExteraDatabase.getInstance().profileDao()
-        apiBadgeSource = ApiBadgeSource(profileDao)
-
-        scope.launch {
-            try {
-                apiBadgeSource.loadToCache()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (t: Throwable) {
-                FileLog.e(t)
-            }
-            AndroidUtilities.runOnUIThread { notifyBadgesChanged() }
-        }
-    }
-
-    fun onProfilesSynced(profiles: List<ProfileDTO>) {
-        apiBadgeSource.applySync(profiles)
-        AndroidUtilities.runOnUIThread { notifyBadgesChanged() }
-    }
-
-    private fun notifyBadgesChanged() {
-        for (account in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
-            if (UserConfig.getInstance(account).isClientActivated) {
-                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_EMOJI_STATUS)
-            }
-        }
-    }
+    // LastGram has no external badge directory. Do not read old upstream profile caches.
+    fun onProfilesSynced(profiles: List<ProfileDTO>) = Unit
 
     @JvmOverloads
-    fun getBadge(obj: TLObject? = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): BadgeDTO? {
-        try {
-            val (id, isUser) = when (obj) {
-                is TLRPC.User -> obj.id to true
-                is TLRPC.Chat -> obj.id to false
-                else -> return null
-            }
-            if (!isUser && isTrusted(id)) {
-                return TRUSTED_BADGE
-            }
-            val apiBadge = apiBadgeSource.getBadge(id, isUser)
-            if (apiBadge != null) {
-                return apiBadge
-            }
-        } catch (e: Exception) {
-            FileLog.e(e)
-        }
-
-        return null
-    }
+    fun getBadge(obj: TLObject? = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): BadgeDTO? = null
 
     @JvmOverloads
-    fun hasBadge(obj: TLObject = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): Boolean {
-        return getBadge(obj) != null
-    }
+    fun hasBadge(obj: TLObject = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): Boolean = false
 
-    fun isSupporter(id: Long): Boolean {
-        val status = apiBadgeSource.getStatus(id)
-        return status == ProfileStatus.SUPPORTER || status == ProfileStatus.DEVELOPER
-    }
-
-    fun getNumber(id: Long): Int? {
-        return apiBadgeSource.getNumber(id)?.takeIf { it >= 0 && isSupporter(id) }
-    }
+    fun isSupporter(id: Long): Boolean = false
+    fun getNumber(id: Long): Int? = null
 
     @JvmStatic
-    fun getNumber(peer: TLObject?): Int? {
-        return peerId(peer)?.let { getNumber(it) }
-    }
+    fun getNumber(peer: TLObject?): Int? = null
 
     @JvmStatic
-    fun formatNumber(number: Int): String {
-        return "#$number"
-    }
+    fun formatNumber(number: Int): String = "#$number"
 
-    fun isTrusted(id: Long): Boolean {
-        return trustedPluginsCache.contains(id)
-    }
+    fun isTrusted(id: Long): Boolean = false
+    fun isExtera(id: Long): Boolean = false
+    fun isExtera(chat: TLRPC.Chat?): Boolean = false
+    fun getDefaultBadge(peer: TLObject?): BadgeDTO? = null
+    fun getCustomBadgeId(peer: TLObject?): Long = 0L
 
-    fun isExtera(id: Long): Boolean {
-        return apiBadgeSource.isDeveloper(id)
-    }
-
-    fun isExtera(chat: TLRPC.Chat?): Boolean {
-        return chat?.let { isExtera(it.id) } == true
-    }
-
-    fun getDefaultBadge(peer: TLObject?): BadgeDTO? {
-        val id = peerId(peer) ?: return null
-        return if (apiBadgeSource.isDeveloper(id)) DEV_BADGE else SUPPORTER_BADGE
-    }
-
-    fun getCustomBadgeId(peer: TLObject?): Long {
-        val badge = getBadge(peer ?: return 0) ?: return 0
-        val defaultBadge = getDefaultBadge(peer) ?: return 0
-        return if (badge.documentId != defaultBadge.documentId) badge.documentId else 0
-    }
-
-    fun shouldUseSecondaryBadgeSlot(user: TLRPC.User?, badge: BadgeDTO? = getBadge(user)): Boolean {
-        user ?: return false
-        badge ?: return false
-        return canChangeBadge(user) && (badge != getDefaultBadge(user) || isDeveloper(user))
-    }
-
-    fun getSecondaryBadge(user: TLRPC.User?): BadgeDTO? {
-        val badge = getBadge(user) ?: return null
-        return badge.takeIf { shouldUseSecondaryBadgeSlot(user, it) }
-    }
+    fun shouldUseSecondaryBadgeSlot(user: TLRPC.User?, badge: BadgeDTO? = getBadge(user)): Boolean = false
+    fun getSecondaryBadge(user: TLRPC.User?): BadgeDTO? = null
 
     @JvmOverloads
-    fun canChangeBadge(user: TLRPC.User = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): Boolean {
-        return user.let { apiBadgeSource.canChangeBadge(it.id) }
-    }
+    fun canChangeBadge(user: TLRPC.User = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): Boolean = false
 
-    fun canChangeBadge(id: Long): Boolean {
-        return apiBadgeSource.canChangeBadge(id)
-    }
+    fun canChangeBadge(id: Long): Boolean = false
 
     fun updateBadge(badge: BadgeDTO?, callback: Consumer<String?>) {
-        val query = if (badge != null) {
-            val text = badge.text
-            if (text.isNullOrEmpty()) {
-                "badge ${badge.documentId}"
-            } else {
-                "badge ${badge.documentId} $text"
-            }
-        } else {
-            callback.accept(null)
-            return
-        }
-
-        ChatUtils.getInstance(UserConfig.selectedAccount).sendBotRequest(query, false) { response ->
-            if ("ok" == response) {
-                scope.launch {
-                    apiBadgeSource.updateLocalBadge(UserConfig.getInstance(UserConfig.selectedAccount).clientUserId, badge)
-                    callback.accept(response)
-                }
-            } else {
-                callback.accept(response)
-            }
-        }
+        AndroidUtilities.runOnUIThread { callback.accept(null) }
     }
 
     @JvmOverloads
-    fun isDeveloper(user: TLRPC.User = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): Boolean {
-        return user.let { apiBadgeSource.isDeveloper(it.id) }
-    }
+    fun isDeveloper(user: TLRPC.User = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): Boolean = false
 
-    fun hasCustomBadge(peer: TLObject?): Boolean {
-        val id = peerId(peer) ?: return false
-        return !apiBadgeSource.isDeveloper(id) && (!isSupporter(id) || getCustomBadgeId(peer) != 0L)
-    }
+    fun hasCustomBadge(peer: TLObject?): Boolean = false
 
     private fun peerId(peer: TLObject?): Long? = when (peer) {
         is TLRPC.User -> peer.id

@@ -59,39 +59,7 @@ class BotCloudStorage private constructor(private val account: Int) {
     }
 
     private fun invoke(method: String, params: JSONObject, callback: (String?) -> Unit) {
-        val botInfo = getApiBotInfo()
-        val bot = MessagesController.getInstance(account).getUser(botInfo.first)
-        if (bot != null) {
-            send(bot, method, params, callback)
-        } else {
-            ChatUtils.getInstance(account).resolveUser(botInfo.second, botInfo.first) { user ->
-                if (user != null) {
-                    send(user, method, params, callback)
-                } else {
-                    callback(null)
-                }
-            }
-        }
-    }
-
-    private fun send(bot: TLRPC.User, method: String, params: JSONObject, callback: (String?) -> Unit) {
-        val req = TL_bots.invokeWebViewCustomMethod()
-        req.bot = MessagesController.getInstance(account).getInputUser(bot)
-        req.custom_method = method
-        req.params = TLRPC.TL_dataJSON()
-        req.params.data = params.toString()
-        ConnectionsManager.getInstance(account).sendRequest(req) { response, error ->
-            AndroidUtilities.runOnUIThread {
-                if (response is TLRPC.TL_dataJSON) {
-                    callback(response.data)
-                } else {
-                    if (error != null) {
-                        FileLog.e("BotCloudStorage $method: ${error.code} ${error.text}")
-                    }
-                    callback(null)
-                }
-            }
-        }
+        AndroidUtilities.runOnUIThread { callback(null) }
     }
 
     companion object {

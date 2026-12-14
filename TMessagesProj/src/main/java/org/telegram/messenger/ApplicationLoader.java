@@ -256,6 +256,7 @@ public class ApplicationLoader extends Application implements Provider {
 
         SharedConfig.loadConfig();
         SharedPrefsHelper.init(applicationContext);
+        com.exteragram.messenger.api.ApiController.init();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
             UserConfig.getInstance(a).loadConfig();
             MessagesController.getInstance(a);
@@ -501,8 +502,9 @@ public class ApplicationLoader extends Application implements Provider {
             firebaseAnalytics = FirebaseAnalytics.getInstance(this);
             firebaseCrashlytics = FirebaseCrashlytics.getInstance();
             firebaseCrashlytics.setCustomKey("app_flavor", BuildVars.IS_LITE_VERSION ? "lite" : "full");
-            firebaseAnalytics.setAnalyticsCollectionEnabled(ExteraConfig.getUseGoogleAnalytics());
-            firebaseCrashlytics.setCrashlyticsCollectionEnabled(ExteraConfig.getUseGoogleCrashlytics());
+            // Never restore upstream telemetry opt-ins from old preferences.
+            firebaseAnalytics.setAnalyticsCollectionEnabled(false);
+            firebaseCrashlytics.setCrashlyticsCollectionEnabled(false);
         });
     }
 

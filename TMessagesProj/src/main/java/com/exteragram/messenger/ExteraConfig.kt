@@ -60,8 +60,6 @@ val GSON: Gson = Gson()
 
 const val PLACEHOLDERS = "exteraGramPlaceholders"
 
-private const val DEFAULT_BOT_ID = 8083294286L
-private const val DEFAULT_BOT_NAME = "exteraAuthBot"
 private const val DEFAULT_SECTION_RADIUS_DP = 20
 const val SECTION_RADIUS_MAX_DP = 28
 
@@ -154,48 +152,8 @@ enum class ProxyDisableCondition(val flag: Int) {
     WIFI(1 shl 2)
 }
 
-@Volatile
-private var currentApiBot: Pair<Long, String>? = null
-private var apiBotListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
-
-private fun ensureApiBotListener() {
-    if (apiBotListener != null) return
-    try {
-        RemoteUtils.initCached()
-        val prefs = RemoteUtils.sharedPreferences ?: return
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (RemoteUtils.EXTERA_API_BOT == key)
-                currentApiBot = null
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        apiBotListener = listener
-    } catch (e: Exception) {
-        FileLog.e(e)
-    }
-}
-
-fun getApiBotInfo(): Pair<Long, String> {
-    currentApiBot?.let { return it }
-    synchronized(sync) {
-        currentApiBot?.let { return it }
-        ensureApiBotListener()
-        val botInfo = RemoteUtils.getStringConfigValue(
-            RemoteUtils.EXTERA_API_BOT,
-            "$DEFAULT_BOT_ID:$DEFAULT_BOT_NAME"
-        )
-        try {
-            if (botInfo != null) {
-                val parts = botInfo.split(":", limit = 2)
-                if (parts.size == 2) {
-                    return Pair(parts[0].toLong(), parts[1]).also { currentApiBot = it }
-                }
-            }
-        } catch (e: Exception) {
-            FileLog.e(e)
-        }
-        return Pair(DEFAULT_BOT_ID, DEFAULT_BOT_NAME).also { currentApiBot = it }
-    }
-}
+// No upstream bot is configured for LastGram.
+fun getApiBotInfo(): Pair<Long, String> = Pair(0L, "")
 
 const val CONFIG_NAME = "exteraconfig"
 val preferences: SharedPreferences = PreferencesUtils.getPreferences(CONFIG_NAME)
@@ -400,7 +358,7 @@ var messageExportAuthors by BooleanPref(false)
 var messageExportTime by BooleanPref(true)
 
 // Other
-var useGoogleCrashlytics by BooleanPref(BuildVars.isBetaApp())
+var useGoogleCrashlytics by BooleanPref(false)
 var useGoogleAnalytics by BooleanPref(false)
 var enableAdBlock by BooleanPref(true)
 

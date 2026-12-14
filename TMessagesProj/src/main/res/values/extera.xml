@@ -1465,4 +1465,5 @@
     <string name="MessageExportStickerToUser">Sticker sent to **%1$s**.</string>
     <string name="MessageExportStickerToChats">Sticker sent to **%1$s**.</string>
     <string name="LastGramUpstreamAttribution">Based on exteraGram</string>
+    <string name="LastGramOpenSourceNotices">Open-source notices</string>
 </resources>

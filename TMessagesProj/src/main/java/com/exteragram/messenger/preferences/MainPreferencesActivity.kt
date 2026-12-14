@@ -31,6 +31,7 @@ import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.R
 import org.telegram.messenger.browser.Browser
 import org.telegram.ui.ActionBar.ActionBar
+import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import java.util.ArrayList
@@ -66,7 +67,6 @@ class MainPreferencesActivity : BasePreferencesActivity() {
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         items.add(UItem.asCustomShadow(headerSettingsCell, 198).setId(PreferenceItem.HEADER_CELL.id))
-        items.add(uButton(PreferenceItem.UPSTREAM_SOURCE, getString(R.string.LastGramUpstreamAttribution), R.drawable.pillstack_github, showDivider = false))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader(getString(R.string.Categories)))
@@ -80,7 +80,8 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader(getString(R.string.Links)))
         items.add(uButton(PreferenceItem.RELEASES, getString(R.string.Releases), R.drawable.menu_download_off_24, "GitHub Releases", linkAlias = "releases"))
         items.add(uButton(PreferenceItem.SOURCE_CODE, getString(R.string.SourceCode), R.drawable.pillstack_github, "GitHub", linkAlias = "sourceCode"))
-        items.add(uButton(PreferenceItem.REPORT_ISSUE, getString(R.string.ReportIssue), R.drawable.msg_report, "GitHub Issues", showDivider = false, linkAlias = "reportIssue"))
+        items.add(uButton(PreferenceItem.REPORT_ISSUE, getString(R.string.ReportIssue), R.drawable.msg_report, "GitHub Issues", linkAlias = "reportIssue"))
+        items.add(uButton(PreferenceItem.UPSTREAM_SOURCE, getString(R.string.LastGramOpenSourceNotices), R.drawable.pillstack_github, showDivider = false))
         items.add(UItem.asShadow())
     }
 
@@ -96,7 +97,14 @@ class MainPreferencesActivity : BasePreferencesActivity() {
             PreferenceItem.RELEASES -> Browser.openUrl(parentActivity, BuildVars.RELEASES_URL)
             PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, BuildVars.GITHUB_APP_URL)
             PreferenceItem.REPORT_ISSUE -> Browser.openUrl(parentActivity, "https://github.com/defymatrix/LastGram/issues/new")
-            PreferenceItem.UPSTREAM_SOURCE -> Browser.openUrl(parentActivity, "https://github.com/exteraSquad/exteraGram")
+            PreferenceItem.UPSTREAM_SOURCE -> showDialog(AlertDialog.Builder(parentActivity)
+                .setTitle(getString(R.string.LastGramOpenSourceNotices))
+                .setMessage(getString(R.string.LastGramUpstreamAttribution))
+                .setPositiveButton(getString(R.string.SourceCode)) { _, _ ->
+                    Browser.openUrl(parentActivity, "https://github.com/exteraSquad/exteraGram")
+                }
+                .setNegativeButton(getString(R.string.Close), null)
+                .create())
         }
     }
 

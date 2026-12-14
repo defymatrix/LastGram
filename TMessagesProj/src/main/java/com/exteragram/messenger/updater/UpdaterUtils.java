@@ -75,119 +75,17 @@ public class UpdaterUtils {
     private static AlertDialog dialog;
 
     public static void getAppUpdate(Utilities.Callback2<TLRPC.TL_help_appUpdate, TLRPC.TL_error> callback) {
-        RemoteUtils.getMessages((res, err) -> {
-            if (err != null || res == null) {
-                callback.run(null, err);
-                return;
-            }
-
-            TLRPC.TL_help_appUpdate update = parseUpdateResponse(res);
-
-            if (update.id > 0) {
-                callback.run(update, null);
-            } else {
-                var error = new TLRPC.TL_error();
-                error.text = "NO_UPDATE_METADATA";
-                callback.run(update, error);
-            }
-        });
-    }
-
-    private static TLRPC.TL_help_appUpdate parseUpdateResponse(TLRPC.messages_Messages res) {
-        TLRPC.TL_help_appUpdate update = new TLRPC.TL_help_appUpdate();
-
-        int documentId = -1, stickerId = -1, textId = -1;
-
-        for (TLRPC.Message msg : res.messages) {
-            if (!(msg instanceof TLRPC.TL_message)) {
-                continue;
-            }
-            if (msg.message.startsWith("update_test") && BadgesController.INSTANCE.isDeveloper()
-                    || msg.message.startsWith("update_lite_beta") && BuildVars.isBetaApp() && BuildVars.IS_LITE_VERSION
-                    || msg.message.startsWith("update_lite_stable") && !BuildVars.isBetaApp() && BuildVars.IS_LITE_VERSION
-                    || msg.message.startsWith("update_beta") && BuildVars.isBetaApp() && !BuildVars.IS_LITE_VERSION
-                    || msg.message.startsWith("update_stable") && !BuildVars.isBetaApp() && !BuildVars.IS_LITE_VERSION) {
-                String[] split = msg.message.split("\n");
-
-                if (split.length < 6) {
-                    continue;
-                }
-
-                for (String line : split) {
-                    String[] keyValue = line.split("=", 2);
-                    if (keyValue.length == 2) {
-                        String key = keyValue[0].trim();
-                        String value = keyValue[1].trim();
-
-                        switch (key) {
-                            case "can_not_skip" ->
-                                    update.can_not_skip = Boolean.parseBoolean(value);
-                            case "version" -> update.version = value;
-                            case "document" -> documentId = Integer.parseInt(value);
-                            case "sticker" -> stickerId = Integer.parseInt(value);
-                            case "text" -> textId = Integer.parseInt(value);
-                        }
-                    }
-                }
-                update.id = msg.id;
-                break;
-            }
-        }
-
-        for (TLRPC.Message msg : res.messages) {
-            if (!(msg instanceof TLRPC.TL_message)) {
-                continue;
-            }
-            if (msg.id == textId) {
-                update.entities = msg.entities;
-                update.text = msg.message;
-                continue;
-            }
-            if (msg.media != null) {
-                TLRPC.Document document = msg.media.getDocument();
-                if (msg.id == documentId && !document.attributes.isEmpty() && document.attributes.get(0).file_name.endsWith(".apk")) {
-                    update.document = document;
-                    update.flags |= 2;
-                    continue;
-                }
-                if (msg.id == stickerId && MessageObject.isStickerDocument(document)) {
-                    update.sticker = document;
-                    update.flags |= 8;
-                }
-            }
-        }
-        return update;
+        TLRPC.TL_error error = new TLRPC.TL_error();
+        error.code = 503;
+        error.text = "LASTGRAM_RELEASES_ONLY";
+        AndroidUtilities.runOnUIThread(() -> callback.run(null, error));
     }
 
     public static void installUpdate(Activity context, TLRPC.Document document) {
-        if (context == null || document == null) {
-            return;
+        // Never install a Telegram-channel document as a LastGram update.
+        if (context != null) {
+            org.telegram.messenger.browser.Browser.openUrl(context, BuildVars.RELEASES_URL);
         }
-        if (XiaomiUtilities.isMIUI()) {
-            AndroidUtilities.openForView(document, context);
-            return;
-        }
-        var apk = FileLoader.getInstance(UserConfig.selectedAccount).getPathToAttach(document, true);
-        if (apk == null) {
-            return;
-        }
-        if (dialog != null && dialog.isShowing()) {
-            return;
-        }
-        showInstallDialog(context);
-        Utilities.globalQueue.postRunnable(() -> {
-            var receiver = register(context, () -> {
-                if (dialog != null) {
-                    dialog.dismiss();
-                    dialog = null;
-                }
-            });
-            installApk(context, apk);
-            Intent intent = receiver.waitIntent();
-            if (intent != null) {
-                context.startActivity(intent);
-            }
-        });
     }
 
     private static void showInstallDialog(Activity context) {

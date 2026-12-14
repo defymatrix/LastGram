@@ -22,7 +22,6 @@ import com.exteragram.messenger.*
 import com.exteragram.messenger.backup.PreferencesUtils
 import com.exteragram.messenger.export.ui.ExportActivity
 import org.telegram.messenger.AndroidUtilities
-import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.FileLog
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.LocaleController.getString
@@ -55,10 +54,6 @@ class OtherPreferencesActivity : BasePreferencesActivity() {
     override fun getTitle(): String = getString(R.string.LocalOther)
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        items.add(UItem.asHeader(getString(R.string.PrivacyAndDiagnostics)))
-        items.add(uCheck(OtherItem.CRASHLYTICS, "Crashlytics", useGoogleCrashlytics, icon = R.drawable.msg_report, linkAlias = "crashlytics"))
-        items.add(uCheck(OtherItem.ANALYTICS, "Analytics", useGoogleAnalytics, icon = R.drawable.msg_data, linkAlias = "analytics"))
-        items.add(UItem.asShadow(getString(R.string.AnalyticsInfo)))
         items.add(UItem.asHeader(getString(R.string.DataAndAccount)))
         items.add(uButton(OtherItem.EXPORT_DATA, getString(R.string.ExportData), R.drawable.msg_archive, linkAlias = "exportData"))
         items.add(uButton(OtherItem.EXPORT_SETTINGS, getString(R.string.ExportSettings), R.drawable.msg_settings, linkAlias = "exportSettings"))
@@ -70,27 +65,12 @@ class OtherPreferencesActivity : BasePreferencesActivity() {
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         if (item.id <= 0 || item.id > OtherItem.entries.size) return
         when (OtherItem.entries[item.id - 1]) {
-            OtherItem.CRASHLYTICS -> {
-                toggleBooleanSettingAndRefresh(item) { useGoogleCrashlytics = it }
-                handleCrashlyticsClick()
-            }
-            OtherItem.ANALYTICS -> {
-                toggleBooleanSettingAndRefresh(item) { useGoogleAnalytics = it }
-                handleAnalyticsClick()
-            }
+            OtherItem.CRASHLYTICS, OtherItem.ANALYTICS -> Unit
             OtherItem.EXPORT_DATA -> ExportActivity.open(this)
             OtherItem.EXPORT_SETTINGS -> PreferencesUtils.getInstance().exportSettings(this)
             OtherItem.RESET_SETTINGS -> handleResetSettingsClick()
             OtherItem.DELETE_ACCOUNT -> handleDeleteAccountClick()
         }
-    }
-
-    private fun handleCrashlyticsClick() =
-        ApplicationLoader.getFirebaseCrashlytics()?.isCrashlyticsCollectionEnabled = useGoogleCrashlytics
-
-    private fun handleAnalyticsClick() = ApplicationLoader.getFirebaseAnalytics()?.let {
-        it.setAnalyticsCollectionEnabled(useGoogleAnalytics)
-        if (!useGoogleAnalytics) it.resetAnalyticsData()
     }
 
     private fun handleResetSettingsClick() {
