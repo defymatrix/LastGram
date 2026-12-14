@@ -12,7 +12,8 @@ tasks.register("generateAppIcons", GenerateAppIconsTask) {
     manifestFile.set(generatedExteraAppIconsManifest)
     registryFile.set(file("$projectDir/src/main/java/com/exteragram/messenger/appicons/GeneratedAppIcons.java"))
 
-    componentPackage.set(APP_PACKAGE.toString())
+    // Shipped activity-alias class names are part of Android component identity.
+    componentPackage.set("com.exteragram.messenger")
     registryPackage.set("com.exteragram.messenger.appicons")
     resourcePackage.set("org.telegram.messenger")
 

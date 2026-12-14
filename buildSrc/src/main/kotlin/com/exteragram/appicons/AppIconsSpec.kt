@@ -115,7 +115,13 @@ internal object AppIconsSpec {
         }
 
         val owner = (json.author?.trim().takeUnless { it.isNullOrEmpty() } ?: "exteragram").lowercase()
-        val dir = File(File(sourceDir, owner), id)
+        val exactOwnerDir = File(sourceDir, owner)
+        val ownerDir = if (exactOwnerDir.isDirectory) exactOwnerDir else {
+            val matches = sourceDir.listFiles().orEmpty().filter { it.isDirectory && it.name.equals(owner, ignoreCase = true) }
+            if (matches.size > 1) throw GradleException("Ambiguous app icon author directory: $owner")
+            matches.singleOrNull() ?: exactOwnerDir
+        }
+        val dir = File(ownerDir, id)
 
         val resource = json.resource?.trim().takeUnless { it.isNullOrEmpty() } ?: "ic_launcher_$id"
         if (!RESOURCE_NAME.matches(resource)) {

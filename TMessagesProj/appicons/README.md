@@ -47,3 +47,7 @@ One entry per icon, in the order they appear on the icon screen.
 | `assetsOnly` | build the resources but no alias and no registry entry |
 
 Adding a contest icon is: drop the folder in, add an entry, run the task, commit.
+
+## LastGram identity
+
+The first-party icons use the shared Android vectors in `src/main/res/drawable/ic_lastgram_*.xml` and the palette in `src/main/res/values/lastgram_icon_colors.xml`. The native pre-26 vector fallbacks live in `src/main/res/mipmap-anydpi` and are not overwritten by the generator. Keep the normal and monochrome silhouettes consistent. Keep shipped alias names and IDs stable, and preserve contributor attribution for independent icon artwork.

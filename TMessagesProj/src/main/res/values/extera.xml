@@ -383,7 +383,7 @@
     <string name="AppIconMonet" translatable="false">Monet</string>
     <string name="AppIconSunset">Sunset</string>
     <string name="AppIconAurora">Aurora</string>
-    <string name="AppIconGoogle" translatable="false">Google</string>
+    <string name="AppIconGoogle" translatable="false">Porcelain</string>
     <string name="AppIconAmethyst">Amethyst</string>
     <string name="AppIconInvincible">Invincible</string>
     <string name="AppIconCyberpunk">Cyberpunk</string>
@@ -394,19 +394,19 @@
     <string name="AppIconSus">Impostor</string>
     <string name="AppIconWinter">Winter</string>
     <string name="AppIconsKeep">Keep this one</string>
-    <string name="AppIconDefaultInfo" translatable="false">It just works</string>
-    <string name="AppIconWinterInfo" translatable="false">Winter is coming</string>
-    <string name="AppIconMonetInfo" translatable="false">Any color you like</string>
-    <string name="AppIconOrbitInfo" translatable="false">To infinity and beyond</string>
-    <string name="AppIconAuroraInfo" translatable="false">Localized entirely in your phone</string>
-    <string name="AppIconSunsetInfo" translatable="false">Here comes the sun</string>
-    <string name="AppIconIceAgeInfo" translatable="false">Where\'s my acorn?</string>
-    <string name="AppIconEditorInfo" translatable="false">final_v2_FINAL.fig</string>
-    <string name="AppIconSpaceInfo" translatable="false">The Final Frontier</string>
-    <string name="AppIconAmethystInfo" translatable="false">Perfectly balanced</string>
-    <string name="AppIconCyberpunkInfo" translatable="false">Wake up, samurai</string>
-    <string name="AppIconGoogleInfo" translatable="false">Don\'t be evil</string>
-    <string name="AppIconInvincibleInfo" translatable="false">Think, Mark!</string>
+    <string name="AppIconDefaultInfo" translatable="false">Signature blue</string>
+    <string name="AppIconWinterInfo" translatable="false">Frosted blue</string>
+    <string name="AppIconMonetInfo" translatable="false">Matches your system palette</string>
+    <string name="AppIconOrbitInfo" translatable="false">Deep indigo</string>
+    <string name="AppIconAuroraInfo" translatable="false">Northern teal</string>
+    <string name="AppIconSunsetInfo" translatable="false">Warm rose</string>
+    <string name="AppIconIceAgeInfo" translatable="false">Glacier blue</string>
+    <string name="AppIconEditorInfo" translatable="false">Quiet slate</string>
+    <string name="AppIconSpaceInfo" translatable="false">Midnight navy</string>
+    <string name="AppIconAmethystInfo" translatable="false">Soft violet</string>
+    <string name="AppIconCyberpunkInfo" translatable="false">Electric violet</string>
+    <string name="AppIconGoogleInfo" translatable="false">Ink on porcelain</string>
+    <string name="AppIconInvincibleInfo" translatable="false">Ocean blue</string>
 
     <!-- General Appearance -->
     <string name="MaterialDesign3" translatable="false">Material Design 3</string>
