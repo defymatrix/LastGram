@@ -326,3 +326,5 @@ jobs:
       - name: Remove build credentials
         if: always()
         shell: bash
+        run: |
+          rm -f API_KEYS TMessagesProj/google-services.json TMessagesProj/config/lastgram.jks
