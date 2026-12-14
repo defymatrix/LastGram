@@ -10,12 +10,12 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: "Publish the APK to a GitHub Release"
+        description: "Publish the split APKs to a GitHub Release"
         required: false
         default: false
         type: boolean
       release_tag:
-        description: "Release tag, for example v0.1.0-alpha.1"
+        description: "Release tag, for example v13.2.3"
         required: false
         type: string
       prerelease:
@@ -33,7 +33,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build LastGram Lite (universal ARM)
+    name: Build LastGram Lite (split ARM APKs)
     runs-on: ubuntu-24.04
     timeout-minutes: 180
 
@@ -201,37 +201,90 @@ jobs:
         run: |
           set -euo pipefail
           ./gradlew --no-daemon --stacktrace --max-workers=4 \
-            :TMessagesProj:assembleLiteAfatRelease
+            :TMessagesProj:assembleLiteArmv7Release \
+            :TMessagesProj:assembleLiteArm64Release
 
-      - name: Verify APK identity and signature
+      - name: Verify split APK identities and signatures
         id: apk
         shell: bash
         run: |
           set -euo pipefail
           mapfile -t apks < <(find TMessagesProj/build/outputs/apk -type f -name '*.apk' | sort)
-          if (( ${#apks[@]} != 1 )); then
-            printf 'Expected one APK, found %s:\n' "${#apks[@]}" >&2
+          if (( ${#apks[@]} != 2 )); then
+            printf 'Expected exactly two split APKs, found %s:\n' "${#apks[@]}" >&2
             printf '%s\n' "${apks[@]}" >&2
             exit 1
           fi
 
           mkdir -p dist
           version_name="$(sed -n 's/^APP_VERSION_NAME=//p' gradle.properties | head -n 1)"
+          version_code="$(sed -n 's/^APP_VERSION_CODE=//p' gradle.properties | head -n 1)"
           version_name="${version_name:-dev}"
-          apk="dist/LastGram-${version_name}-universal-arm.apk"
-          cp "${apks[0]}" "$apk"
+          legacy_universal_version_code=73039
+          signer_sha256=""
+          armv7_found=false
+          arm64_found=false
 
-          badging="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | head -n 1)"
-          echo "$badging"
-          [[ "$badging" == *"package: name='com.lastgram.messenger'"* ]] || {
-            echo "APK package identity does not match com.lastgram.messenger." >&2
+          for candidate in "${apks[@]}"; do
+            case "$(basename "$candidate")" in
+              *-armeabi-v7a-*)
+                arch="armv7"
+                abi_code=1
+                armv7_found=true
+                ;;
+              *-arm64-v8a-*)
+                arch="arm64"
+                abi_code=5
+                arm64_found=true
+                ;;
+              *)
+                echo "Unexpected APK architecture: $candidate" >&2
+                exit 1
+                ;;
+            esac
+
+            expected_version_code="$((version_code * 10 + abi_code))"
+            if (( expected_version_code <= legacy_universal_version_code )); then
+              echo "Split APK versionCode must exceed the installed universal APK versionCode." >&2
+              exit 1
+            fi
+
+            apk="dist/LastGram-${version_name}-${arch}.apk"
+            cp "$candidate" "$apk"
+
+            badging="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | head -n 1)"
+            echo "$badging"
+            [[ "$badging" == *"package: name='com.lastgram.messenger'"* ]] || {
+              echo "APK package identity does not match com.lastgram.messenger." >&2
+              exit 1
+            }
+            [[ "$badging" == *"versionCode='$expected_version_code'"* ]] || {
+              echo "Unexpected versionCode for $arch APK; expected $expected_version_code." >&2
+              exit 1
+            }
+
+            verify_output="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk" 2>&1)"
+            printf '%s\n' "$verify_output"
+            current_signer="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' <<< "$verify_output" | head -n 1)"
+            if [[ -z "$current_signer" ]]; then
+              echo "Could not read the APK signing certificate fingerprint." >&2
+              exit 1
+            fi
+            if [[ -z "$signer_sha256" ]]; then
+              signer_sha256="$current_signer"
+            elif [[ "$current_signer" != "$signer_sha256" ]]; then
+              echo "Split APKs were signed with different certificates." >&2
+              exit 1
+            fi
+          done
+
+          [[ "$armv7_found" == true && "$arm64_found" == true ]] || {
+            echo "Both armeabi-v7a and arm64-v8a APKs are required." >&2
             exit 1
           }
 
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
-          sha256sum "$apk" > dist/SHA256SUMS.txt
-          echo "apk_path=$apk" >> "$GITHUB_OUTPUT"
-          echo "apk_name=$(basename "$apk")" >> "$GITHUB_OUTPUT"
+          sha256sum dist/*.apk > dist/SHA256SUMS.txt
+          echo "apk_files=$(printf '%s ' dist/*.apk)" >> "$GITHUB_OUTPUT"
 
       - name: Publish APK to GitHub Releases
         if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true
@@ -273,5 +326,3 @@ jobs:
       - name: Remove build credentials
         if: always()
         shell: bash
-        run: |
-          rm -f API_KEYS TMessagesProj/google-services.json TMessagesProj/config/lastgram.jks
