@@ -1,0 +1,267 @@
+name: LastGram Android
+
+on:
+  push:
+    branches:
+      - main
+      - "bootstrap/**"
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish the APK to a GitHub Release"
+        required: false
+        default: false
+        type: boolean
+      release_tag:
+        description: "Release tag, for example v0.1.0-alpha.1"
+        required: false
+        type: string
+      prerelease:
+        description: "Mark a manually published release as a prerelease"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lastgram-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build LastGram Lite (universal ARM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    env:
+      APP_ID: ${{ secrets.APP_ID }}
+      APP_HASH: ${{ secrets.APP_HASH }}
+      APP_PACKAGE: com.lastgram.messenger
+      GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+      LASTGRAM_KEYSTORE_BASE64: ${{ secrets.LASTGRAM_KEYSTORE_BASE64 }}
+      SIGNING_KEY_STORE_PASSWORD: ${{ secrets.SIGNING_KEY_STORE_PASSWORD }}
+      SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+      RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
+      PUBLISH_RELEASE_INPUT: ${{ inputs.publish_release }}
+      PRERELEASE_INPUT: ${{ inputs.prerelease }}
+
+    steps:
+      - name: Check out LastGram and recursive submodules
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Validate required secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            APP_ID
+            APP_HASH
+            GOOGLE_SERVICES_JSON_BASE64
+            LASTGRAM_KEYSTORE_BASE64
+            SIGNING_KEY_STORE_PASSWORD
+            SIGNING_KEY_ALIAS
+            SIGNING_KEY_PASSWORD
+          )
+          missing=()
+          for name in "${required[@]}"; do
+            if [[ -z "${!name:-}" ]]; then
+              missing+=("$name")
+            fi
+          done
+          if (( ${#missing[@]} > 0 )); then
+            printf 'Missing GitHub Actions secrets: %s\n' "${missing[*]}" >&2
+            exit 1
+          fi
+          if ! [[ "$APP_ID" =~ ^[0-9]+$ ]]; then
+            echo "APP_ID must contain only digits." >&2
+            exit 1
+          fi
+          if [[ "${GITHUB_REF}" != refs/tags/* && "$PUBLISH_RELEASE_INPUT" == "true" && -z "$RELEASE_TAG_INPUT" ]]; then
+            echo "A release tag is required when publish_release is enabled." >&2
+            exit 1
+          fi
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install pinned Android toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-37" \
+            "build-tools;36.0.0" \
+            "ndk;29.0.14206865" \
+            "cmake;4.0.0"
+          yes | sdkmanager --licenses >/dev/null
+
+      - name: Configure Gradle and dependency caching
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore private build configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p TMessagesProj/config
+
+          # Java Properties escaping keeps arbitrary password characters intact.
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          def escape(value: str) -> str:
+              out = []
+              for index, char in enumerate(value):
+                  if char == "\\":
+                      out.append("\\\\")
+                  elif char == "\t":
+                      out.append("\\t")
+                  elif char == "\n":
+                      out.append("\\n")
+                  elif char == "\r":
+                      out.append("\\r")
+                  elif char == "\f":
+                      out.append("\\f")
+                  elif char in "=:#!" or (char == " " and index == 0):
+                      out.append("\\" + char)
+                  else:
+                      out.append(char)
+              return "".join(out)
+
+          values = {
+              "APP_ID": os.environ["APP_ID"],
+              "APP_HASH": '"' + os.environ["APP_HASH"] + '"',
+              "MAPS_V2_API": "",
+              "SIGNING_KEY_PASSWORD": os.environ["SIGNING_KEY_PASSWORD"],
+              "SIGNING_KEY_ALIAS": os.environ["SIGNING_KEY_ALIAS"],
+              "SIGNING_KEY_STORE_PASSWORD": os.environ["SIGNING_KEY_STORE_PASSWORD"],
+          }
+          Path("API_KEYS").write_text(
+              "".join(f"{key}={escape(value)}\n" for key, value in values.items()),
+              encoding="utf-8",
+          )
+          PY
+
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > TMessagesProj/google-services.json
+          printf '%s' "$LASTGRAM_KEYSTORE_BASE64" | base64 --decode > TMessagesProj/config/lastgram.jks
+
+          jq -e --arg package "$APP_PACKAGE" '
+            .project_info.project_id and
+            any(.client[]?; .client_info.android_client_info.package_name == $package)
+          ' TMessagesProj/google-services.json >/dev/null
+
+          keytool -list \
+            -keystore TMessagesProj/config/lastgram.jks \
+            -storepass "$SIGNING_KEY_STORE_PASSWORD" \
+            -alias "$SIGNING_KEY_ALIAS" >/dev/null
+
+          chmod 600 API_KEYS TMessagesProj/google-services.json TMessagesProj/config/lastgram.jks
+
+      - name: Verify recursive submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule status --recursive
+          if git submodule status --recursive | grep -qE '^-'; then
+            echo "One or more submodules were not initialized." >&2
+            exit 1
+          fi
+
+      - name: Build signed LastGram Lite APK
+        shell: bash
+        env:
+          CMAKE_BUILD_PARALLEL_LEVEL: "4"
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --stacktrace --max-workers=4 \
+            :TMessagesProj:assembleLiteAfatRelease
+
+      - name: Verify APK identity and signature
+        id: apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find TMessagesProj/build/outputs/apk -type f -name '*.apk' | sort)
+          if (( ${#apks[@]} != 1 )); then
+            printf 'Expected one APK, found %s:\n' "${#apks[@]}" >&2
+            printf '%s\n' "${apks[@]}" >&2
+            exit 1
+          fi
+
+          mkdir -p dist
+          version_name="$(sed -n 's/^APP_VERSION_NAME=//p' gradle.properties | head -n 1)"
+          version_name="${version_name:-dev}"
+          apk="dist/LastGram-${version_name}-universal-arm.apk"
+          cp "${apks[0]}" "$apk"
+
+          badging="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | head -n 1)"
+          echo "$badging"
+          [[ "$badging" == *"package: name='com.lastgram.messenger'"* ]] || {
+            echo "APK package identity does not match com.lastgram.messenger." >&2
+            exit 1
+          }
+
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
+          sha256sum "$apk" > dist/SHA256SUMS.txt
+          echo "apk_path=$apk" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$(basename "$apk")" >> "$GITHUB_OUTPUT"
+
+      - name: Publish APK to GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="$RELEASE_TAG_INPUT"
+          fi
+          if [[ -z "$tag" ]]; then
+            echo "Release tag is empty." >&2
+            exit 1
+          fi
+
+          title="LastGram $tag"
+          prerelease_flag=""
+          if [[ "$GITHUB_REF" != refs/tags/* && "$PRERELEASE_INPUT" == "true" ]]; then
+            prerelease_flag="--prerelease"
+          elif [[ "$tag" =~ (alpha|beta|rc) ]]; then
+            prerelease_flag="--prerelease"
+          fi
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/*.apk dist/SHA256SUMS.txt --clobber
+          else
+            if [[ -n "$prerelease_flag" ]]; then
+              gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt \
+                --title "$title" --generate-notes --target "$GITHUB_SHA" --prerelease
+            else
+              gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt \
+                --title "$title" --generate-notes --target "$GITHUB_SHA"
+            fi
+          fi
+
+      - name: Remove build credentials
+        if: always()
+        shell: bash
+        run: |
+          rm -f API_KEYS TMessagesProj/google-services.json TMessagesProj/config/lastgram.jks
