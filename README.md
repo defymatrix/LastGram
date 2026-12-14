@@ -15,7 +15,7 @@ The project keeps Telegram's existing messaging infrastructure. LastGram does no
 
 ## Build
 
-The supported build path is GitHub Actions. The workflow checks out the source and recursive submodules, installs the pinned Android toolchain, restores private configuration from repository Actions secrets, builds the Lite universal ARM APK, verifies the application ID and signature, and publishes tagged/manual releases.
+The supported build path is GitHub Actions. The workflow checks out the source and recursive submodules, installs the pinned Android toolchain, restores private configuration from repository Actions secrets, builds separate Lite ARMv7 and ARM64 APKs, verifies the application ID, upgrade-safe version codes, and signing certificate, and publishes tagged/manual releases. Release assets contain one APK for each ARM architecture plus a SHA-256 checksum file. Install the APK matching the device's CPU architecture.
 
 Required repository secrets:
 

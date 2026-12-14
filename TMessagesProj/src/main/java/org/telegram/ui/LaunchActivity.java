@@ -741,7 +741,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 os1 = "";
             }
             if (os2 != null) {
-                os2 = os1.toLowerCase();
+                os2 = os2.toLowerCase();
             } else {
                 os2 = "";
             }
