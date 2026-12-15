@@ -24,6 +24,10 @@ LastGram is based on exteraGram, itself based on Telegram Android. Preserve attr
 
 Avoid speculative cleanup. A conflict-prone hook may merit isolation when it is touched, but a bulk refactor of working Telegram code creates more maintenance risk than it solves.
 
+## Release continuity
+
+Both signed 13.2.8 and 13.2.9 APK pairs reported certificate SHA-256 a885c57af283304c938dfcd0ce0b78d6cad00fc3bfe1264c12c1af56ec6ca362 in their successful build logs. Pin this public certificate digest, check exact versionName/versionCode and APK native ABI inventory, and refuse overwriting an existing published release. Deliberate signer rotation requires an explicit Android-compatible migration plan. The normal split build also reports resolved Firebase and measurement modules for each Lite ABI without automatically excluding dependencies. These new workflow checks need execution on the next candidate.
+
 ## UI text rules
 
 Use native Telegram wording and existing resource IDs where the meaning matches. Short action labels, sentence-case explanations, no sales language, no repeated title, no unnecessary technical details. Preserve safety disclosures and format arguments. New text in English is the fallback; translated resources need review when changed. Avoid large automated rewrites of upstream/localized strings.

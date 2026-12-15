@@ -202,6 +202,8 @@ jobs:
         run: |
           set -euo pipefail
           ./gradlew --no-daemon --stacktrace --max-workers=4 \
+            :TMessagesProj:auditLiteArmv7ReleaseRuntime \
+            :TMessagesProj:auditLiteArm64ReleaseRuntime \
             :TMessagesProj:assembleLiteArmv7Release \
             :TMessagesProj:assembleLiteArm64Release
 
@@ -222,6 +224,8 @@ jobs:
           version_code="$(sed -n 's/^APP_VERSION_CODE=//p' gradle.properties | head -n 1)"
           version_name="${version_name:-dev}"
           legacy_universal_version_code=73039
+          # Verified on both signed 13.2.8 and 13.2.9 APK pairs.
+          expected_signer_sha256="a885c57af283304c938dfcd0ce0b78d6cad00fc3bfe1264c12c1af56ec6ca362"
           signer_sha256=""
           armv7_found=false
           arm64_found=false
@@ -264,11 +268,29 @@ jobs:
               exit 1
             }
 
+            [[ "$badging" == *"versionName='$version_name'"* ]] || {
+              echo "Unexpected versionName for $arch APK." >&2
+              exit 1
+            }
+            python3 - "$apk" "$arch" <<'PY'
+          import sys, zipfile
+          expected = {"armv7": "armeabi-v7a", "arm64": "arm64-v8a"}[sys.argv[2]]
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              abis = {n.split("/")[1] for n in apk.namelist() if n.startswith("lib/") and n.endswith(".so") and n.count("/") >= 2}
+              if abis != {expected}:
+                  raise SystemExit(f"Unexpected native ABIs: {sorted(abis)}; expected {expected}")
+              print("Native ABI verified:", expected)
+          PY
+
             verify_output="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk" 2>&1)"
             printf '%s\n' "$verify_output"
             current_signer="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' <<< "$verify_output" | head -n 1)"
             if [[ -z "$current_signer" ]]; then
               echo "Could not read the APK signing certificate fingerprint." >&2
+              exit 1
+            fi
+            if [[ "$current_signer" != "$expected_signer_sha256" ]]; then
+              echo "APK signer differs from the installed LastGram release lineage." >&2
               exit 1
             fi
             if [[ -z "$signer_sha256" ]]; then
@@ -321,7 +343,8 @@ jobs:
           fi
 
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" dist/*.apk dist/SHA256SUMS.txt --clobber
+            echo "Release already exists. Use a new tag; published APKs are immutable." >&2
+            exit 1
           else
             if [[ -n "$prerelease_flag" ]]; then
               gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt \
