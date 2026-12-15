@@ -285,10 +285,7 @@ public class ApplicationLoader extends Application implements Provider {
             DownloadController.getInstance(a);
         }
         BillingController.getInstance().startConnection();
-        // HTML widgets: the isolated engine's process up front, after the app's own start, so that a widget's first
-        // frame does not wait for it.
-        AndroidUtilities.runOnUIThread(() -> Utilities.globalQueue.postRunnable(
-                () -> org.telegram.utils.twidget.WidgetSandboxSession.prewarmEngine(applicationContext)), 3000);
+        // HTML widget sessions bind the isolated engine on demand; do not keep an idle engine at startup.
     }
 
     public ApplicationLoader() {
