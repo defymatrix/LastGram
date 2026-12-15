@@ -70,7 +70,8 @@ import java.util.Set;
 
 public class PreferencesUtils {
 
-    public static final String EXTENSION = ".extera";
+    public static final String EXTENSION = ".lastgram";
+    private static final String LEGACY_EXTENSION = ".extera";
     private static final String MAIN_CONFIG = "mainconfig";
     private static final int MAX_STRING_LENGTH = 1024 * 1024;
     private static final long MAX_BACKUP_FILE_SIZE = 4 * 1024 * 1024;
@@ -192,7 +193,11 @@ public class PreferencesUtils {
     }
 
     public static boolean isBackupFile(@Nullable String name) {
-        return name != null && name.toLowerCase(Locale.ROOT).endsWith(EXTENSION);
+        if (name == null) {
+            return false;
+        }
+        String normalized = name.toLowerCase(Locale.ROOT);
+        return normalized.endsWith(EXTENSION) || normalized.endsWith(LEGACY_EXTENSION);
     }
 
     private BackupItem findBackupItem(String config, String key) {

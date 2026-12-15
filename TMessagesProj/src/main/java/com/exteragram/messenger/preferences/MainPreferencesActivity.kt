@@ -47,8 +47,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         OTHER_CATEGORY,
         RELEASES,
         SOURCE_CODE,
-        REPORT_ISSUE,
-        UPSTREAM_SOURCE;
+        REPORT_ISSUE;
 
         val id: Int = ordinal + 1
     }
@@ -80,8 +79,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader(getString(R.string.Links)))
         items.add(uButton(PreferenceItem.RELEASES, getString(R.string.Releases), R.drawable.menu_download_off_24, "GitHub Releases", linkAlias = "releases"))
         items.add(uButton(PreferenceItem.SOURCE_CODE, getString(R.string.SourceCode), R.drawable.pillstack_github, "GitHub", linkAlias = "sourceCode"))
-        items.add(uButton(PreferenceItem.REPORT_ISSUE, getString(R.string.ReportIssue), R.drawable.msg_report, "GitHub Issues", linkAlias = "reportIssue"))
-        items.add(uButton(PreferenceItem.UPSTREAM_SOURCE, getString(R.string.LastGramOpenSourceNotices), R.drawable.pillstack_github, showDivider = false))
+        items.add(uButton(PreferenceItem.REPORT_ISSUE, getString(R.string.ReportIssue), R.drawable.msg_report, "GitHub Issues", linkAlias = "reportIssue", showDivider = false))
         items.add(UItem.asShadow())
     }
 
@@ -95,16 +93,18 @@ class MainPreferencesActivity : BasePreferencesActivity() {
             PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())
             PreferenceItem.OTHER_CATEGORY -> presentFragment(OtherPreferencesActivity())
             PreferenceItem.RELEASES -> Browser.openUrl(parentActivity, BuildVars.RELEASES_URL)
-            PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, BuildVars.GITHUB_APP_URL)
-            PreferenceItem.REPORT_ISSUE -> Browser.openUrl(parentActivity, "https://github.com/defymatrix/LastGram/issues/new")
-            PreferenceItem.UPSTREAM_SOURCE -> showDialog(AlertDialog.Builder(parentActivity)
+            PreferenceItem.SOURCE_CODE -> showDialog(AlertDialog.Builder(parentActivity)
                 .setTitle(getString(R.string.LastGramOpenSourceNotices))
                 .setMessage(getString(R.string.LastGramUpstreamAttribution))
-                .setPositiveButton(getString(R.string.SourceCode)) { _, _ ->
+                .setPositiveButton(getString(R.string.exteraAppName)) { _, _ ->
+                    Browser.openUrl(parentActivity, BuildVars.GITHUB_APP_URL)
+                }
+                .setNeutralButton("exteraGram") { _, _ ->
                     Browser.openUrl(parentActivity, "https://github.com/exteraSquad/exteraGram")
                 }
                 .setNegativeButton(getString(R.string.Close), null)
                 .create())
+            PreferenceItem.REPORT_ISSUE -> Browser.openUrl(parentActivity, "https://github.com/defymatrix/LastGram/issues/new")
         }
     }
 

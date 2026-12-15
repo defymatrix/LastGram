@@ -161,6 +161,7 @@
 
                 <data android:pathPattern=".*\\.icons" />
                 <data android:pathPattern=".*\\.plugin" />
+                <data android:pathPattern=".*\\.lastgram" />
                 <data android:pathPattern=".*\\.extera" />
                 <data android:pathPattern=".*\\.pill" />
                 
