@@ -28,6 +28,7 @@ import com.exteragram.messenger.utils.network.ExteraHttpClient;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.SharedConfig;
 
 import java.io.BufferedReader;
@@ -140,9 +141,9 @@ public class RestBackend implements Backend {
                     String errorBody = null;
                     try {
                         errorBody = response.body().string();
-                        FileLog.e("AI_ERROR_RESPONSE_BODY (" + response.code() + "): " + errorBody);
+                        FileLog.e("AI request failed: HTTP " + response.code());
                     } catch (IOException ioException) {
-                        FileLog.e("AI_ERROR_READING_RESPONSE_BODY: ", ioException);
+                        FileLog.e("AI error response could not be read");
                     }
                     String errorMessage = parseErrorMessage(errorBody, response.message());
                     RequestOptions fallbackOptions = getFallbackOptions(options, response.code(), errorMessage);
@@ -248,12 +249,10 @@ public class RestBackend implements Backend {
                 jsonBody.put("store", false);
             }
 
-            FileLog.d("AI_REQUEST_URL: " + endpoint.url());
-            FileLog.d("AI_REQUEST_MODEL: " + selectedService.getModel());
             FileLog.d("AI_REQUEST_MESSAGES: " + messagesArray.length() + ", stream=" + request.stream() + ", image=" + (request.currentMessage().getImageData() != null));
 
         } catch (Exception e) {
-            FileLog.e(e);
+            FileLog.e("AI request processing failed: " + e.getClass().getSimpleName());
             return null;
         }
 
@@ -267,8 +266,8 @@ public class RestBackend implements Backend {
                 .addHeader("Content-Type", "application/json")
                 .addHeader("Authorization", "Bearer " + selectedService.getKey())
                 .addHeader("User-Agent", formatUserAgent())
-                .addHeader("HTTP-Referer", "exteragram.app")
-                .addHeader("X-Title", "exteraGram");
+                .addHeader("HTTP-Referer", BuildVars.GITHUB_APP_URL)
+                .addHeader("X-Title", "LastGram");
 
         return requestBuilder.post(body).build();
     }
@@ -341,11 +340,11 @@ public class RestBackend implements Backend {
     }
 
     private boolean isOpenRouterService(String lowerBaseUrl) {
-        return lowerBaseUrl.contains("openrouter.ai");
+        return ProviderHost.matches(lowerBaseUrl, "openrouter.ai");
     }
 
     private boolean isGeminiService(String lowerBaseUrl) {
-        return lowerBaseUrl.contains("generativelanguage.googleapis");
+        return ProviderHost.matches(lowerBaseUrl, "generativelanguage.googleapis.com");
     }
 
     private boolean isGeminiReasoningModel(String lowerModel) {
@@ -356,11 +355,11 @@ public class RestBackend implements Backend {
     }
 
     private boolean isOpenAiService(String lowerBaseUrl) {
-        return lowerBaseUrl.contains("api.openai.com");
+        return ProviderHost.matches(lowerBaseUrl, "api.openai.com");
     }
 
     private boolean isPerplexityService(String lowerBaseUrl) {
-        return lowerBaseUrl.contains("api.perplexity.ai");
+        return ProviderHost.matches(lowerBaseUrl, "api.perplexity.ai");
     }
 
     private String getGeminiReasoningEffort(String lowerModel) {
@@ -495,7 +494,7 @@ public class RestBackend implements Backend {
             }
         } catch (Exception e) {
             if (sink.isActive()) {
-                FileLog.e(e);
+                FileLog.e("AI request processing failed: " + e.getClass().getSimpleName());
                 streamError = e.getMessage() != null ? e.getMessage() : "Unknown error";
             }
         }
@@ -544,7 +543,7 @@ public class RestBackend implements Backend {
                 return stripReasoningMarkup(getContentText(message.opt("content")));
             }
         } catch (Exception e) {
-            FileLog.e(e);
+            FileLog.e("AI request processing failed: " + e.getClass().getSimpleName());
         }
         return null;
     }

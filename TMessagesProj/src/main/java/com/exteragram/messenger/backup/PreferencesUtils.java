@@ -755,8 +755,6 @@ public class PreferencesUtils {
                     JsonElement value = configObject.get(key);
                     if (isExpectedValue(config, key, value)) {
                         return true;
-                    } else {
-                        FileLog.e("Unexpected value: " + key + " " + value);
                     }
                 }
             }

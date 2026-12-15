@@ -168,7 +168,7 @@ public final class CustomPillFetcher {
         try {
             request = buildRequest(spec, secrets, location);
         } catch (Exception e) {
-            FileLog.e(e);
+            FileLog.e("Custom widget request failed: " + e.getClass().getSimpleName());
             request = null;
         }
         if (request == null) {
@@ -203,7 +203,7 @@ public final class CustomPillFetcher {
                     response.body = text;
                     response.json = parseJson(text);
                 } catch (Exception e) {
-                    FileLog.e(e);
+                    FileLog.e("Custom widget request failed: " + e.getClass().getSimpleName());
                     response.error = ERROR_NETWORK;
                     response.ms = SystemClock.elapsedRealtime() - start;
                 }

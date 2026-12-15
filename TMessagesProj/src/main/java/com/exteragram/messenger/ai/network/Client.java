@@ -110,7 +110,7 @@ public class Client {
             return new ImagePayload(bos.toByteArray(), getMimeType(imagePath));
 
         } catch (IOException e) {
-            FileLog.e("Error loading image: " + imagePath, e);
+            FileLog.e("AI image could not be loaded: " + e.getClass().getSimpleName());
             return null;
         }
     }
@@ -150,7 +150,7 @@ public class Client {
                 bitmap.recycle();
             }
         } catch (Exception e) {
-            FileLog.e("Error compressing image: " + imagePath, e);
+            FileLog.e("AI image could not be compressed: " + e.getClass().getSimpleName());
             return null;
         }
     }
@@ -216,7 +216,7 @@ public class Client {
                 if (!activeRequests.containsKey(requestId)) {
                     return;
                 }
-                FileLog.e("AI Error: ", e);
+                FileLog.e("AI request failed: " + e.getClass().getSimpleName());
                 notifyErrorAndFinish(requestId, callback,
                         HttpURLConnection.HTTP_INTERNAL_ERROR,
                         e.getMessage() != null ? e.getMessage() : "Unknown error"
