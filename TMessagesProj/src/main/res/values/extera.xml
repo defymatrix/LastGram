@@ -394,7 +394,7 @@
     <string name="AppIconSus">Impostor</string>
     <string name="AppIconWinter">Winter</string>
     <string name="AppIconsKeep">Keep this one</string>
-    <string name="AppIconDefaultInfo" translatable="false">Signature blue</string>
+    <string name="AppIconDefaultInfo" translatable="false">Pink ribbon</string>
     <string name="AppIconWinterInfo" translatable="false">Frosted blue</string>
     <string name="AppIconMonetInfo" translatable="false">Matches your system palette</string>
     <string name="AppIconOrbitInfo" translatable="false">Deep indigo</string>
