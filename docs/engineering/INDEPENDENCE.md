@@ -20,6 +20,18 @@ Baseline: verified identity preview, commit 680e192. This is a staged runtime-di
 - Check migrated cached update state and absence of api_sync_work; verify old bot lookups fail safely.
 - Retain necessary Firebase components and existing telemetry opt-outs. Review other dependencies, permissions and additional endpoints only where a concrete privacy, independence or compatibility requirement justifies a change. Static inspection is not runtime proof.
 
+## 13.2.10 follow-up: Lite independence verification (2026-12-15)
+
+User clarified the scope: do not send LastGram data to exteraGram or its inherited service infrastructure. Preserve necessary Telegram services, the project's own Firebase configuration and intentional feature-specific providers. Do not pursue generic Android hardening, credential migration, performance tuning or broad permission changes under this scope.
+
+Read-only audit run 49538680126 passed in 22 seconds, inspecting 2,897 Java/Kotlin/XML/Python source files in the selected source trees. Release workflow shell syntax and resource XML checks passed. Remaining exteragram.app literals occur in ProfileColorDebugData and ProfileColorDebugMedia sample content (three references), and Full-only PluginsInfoActivity documentation (one reference). These are sample links or user-opened documentation, not identified background API calls; the plugin screen is outside Lite. No removal of attribution or test fixtures is necessary.
+
+Direct source review confirms ApiClient.requestsEnabled=false and synthetic 503 responses without network dispatch; ApiController cancels api_sync_work; RemoteUtils uses local defaults and returns unavailable for remote search; BotCloudStorage.invoke returns null locally; ProxyDns delegates to Android system DNS; DonationLauncher checks the disabled API flag. Legacy identifiers and inert compatibility code do not imply a working upstream connection. Google LocationProvider/LocationController apiClient matches refer to Google's location integration, not the exteraGram API.
+
+Retain the earlier completed Firebase telemetry removal, own signed supporter registry, local folder roles and peer lookup, manual Saved Messages settings and explicit optional third-party services. The audit is static and selective, not proof of runtime traffic, native/dynamic endpoints or independently verified Firebase project ownership. Next normal Lite build should report resolved Firebase/measurement modules, verify APK identity and signer, and support device acceptance. Do not claim that all traffic has been observed or that telemetry artifacts are absent until those checks are done.
+
+The previous general security patch remains in the candidate; no new generic hardening is authorized by this clarification.
+
 ## Follow-up: cloud storage and Retrospect (2026-12-15)
 - Reviewed the 13.2.6 candidate, including the former BotCloudStorage transport in PR #2 and 96 Java/Kotlin files in the API, network, backup, preferences, icons, now-playing, ad-block and plugin-related paths present in the fork namespace. The only matches for BotCloudStorage, getStorageValues and saveStorageValue in those files were within BotCloudStorage itself. GitHub indexed search returned incomplete results; this is a targeted audit, not a repository-wide proof of no consumers.
 - BotCloudStorage formerly sent key/value payloads to an upstream bot using Telegram's custom web-view method. Its current invoke implementation only posts a null callback on the UI thread; reads report unavailable and writes report failure. Leave the compatibility class inert; do not add an independent backend or silently substitute local persistence for cloud sync without an identified consumer and its requirements.
