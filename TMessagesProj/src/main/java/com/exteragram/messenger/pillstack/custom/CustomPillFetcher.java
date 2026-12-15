@@ -25,6 +25,7 @@ import androidx.annotation.Nullable;
 
 import com.exteragram.messenger.pillstack.ui.pills.crypto.utils.PillStackCurrencies;
 import com.exteragram.messenger.utils.network.ExteraHttpClient;
+import com.exteragram.messenger.utils.network.SameOriginRedirectInterceptor;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 
@@ -292,6 +293,7 @@ public final class CustomPillFetcher {
         if (client == null) {
             client = ExteraHttpClient.INSTANCE.getClient().newBuilder()
                     .followSslRedirects(false)
+                    .addNetworkInterceptor(new SameOriginRedirectInterceptor())
                     .build();
         }
         return client;

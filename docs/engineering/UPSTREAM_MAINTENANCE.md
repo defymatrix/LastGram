@@ -1,6 +1,6 @@
 # Maintaining LastGram across upstream updates
 
-LastGram is based on exteraGram, itself based on Telegram Android. Preserve attribution and compatibility; do not treat it as a new app architecture. The existing import's exact upstream ancestry must be established before the first upstream update; do not invent an upstream SHA. Record the actual upstream tag/commit and submodule pins.
+LastGram is based on exteraGram, itself based on Telegram Android. Preserve attribution and compatibility; do not treat it as a new app architecture. Verified 2026-12-15 through the GitHub repository and Git commit APIs: LastGram is a direct fork of exteraSquad/exteraGram. Both main branches resolved to b4d852f48f2734a0bee1a74a0939be621612262a (commit message: chore: release exteraGram 13.2.2 source; parent 6f78031aafd7f27e0dfaa31a207715569a6df1a2). This is the verified upstream baseline, not the latest LastGram candidate. Normal ancestry-aware integration is possible; recheck merge-base and submodule pins at each actual update.
 
 ## Patch boundaries
 
