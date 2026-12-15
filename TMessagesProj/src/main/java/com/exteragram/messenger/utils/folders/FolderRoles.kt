@@ -16,7 +16,6 @@ package com.exteragram.messenger.utils.folders
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.exteragram.messenger.utils.network.BotCloudStorage
 import org.json.JSONObject
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.ChatObject
@@ -34,8 +33,6 @@ class FolderRoles private constructor(private val account: Int) {
 
     @Volatile
     private var snapshot: Snapshot
-    private var syncing = false
-    private var synced = false
 
     private val preferences: SharedPreferences
         get() = ApplicationLoader.applicationContext.getSharedPreferences("folder_roles$account", Context.MODE_PRIVATE)
@@ -63,45 +60,21 @@ class FolderRoles private constructor(private val account: Int) {
         } else {
             modes[filterId] = mode
         }
-        commit(Snapshot(modes, System.currentTimeMillis()), true)
+        commit(Snapshot(modes, System.currentTimeMillis()))
     }
 
     fun onFiltersChanged() {
         val userConfig = UserConfig.getInstance(account)
         if (!userConfig.isClientActivated || !userConfig.filtersLoaded) return
-        if (!synced) {
-            sync()
-            return
-        }
+        // Roles are device-local. Reconcile after Telegram has loaded its folders.
         val modes = pruned(snapshot.modes, null)
         if (modes.size != snapshot.modes.size) {
-            commit(Snapshot(modes, System.currentTimeMillis()), true)
-        }
-    }
-
-    private fun sync() {
-        if (syncing) return
-        syncing = true
-        BotCloudStorage.getInstance(account).get(listOf(KEY)) { values ->
-            syncing = false
-            if (values == null) return@get
-            synced = true
-            val remote = values[KEY]?.let(::decode)
-            val local = snapshot
-            val winner = if (remote != null && remote.updatedAt > local.updatedAt) remote else local
-            val modes = pruned(winner.modes, null)
-            when {
-                modes.size != winner.modes.size -> commit(Snapshot(modes, System.currentTimeMillis()), true)
-                winner !== local -> commit(winner, false)
-                remote == null && local.updatedAt == 0L -> Unit
-                remote == null || remote.updatedAt < local.updatedAt -> push(local)
-            }
+            commit(Snapshot(modes, System.currentTimeMillis()))
         }
     }
 
     fun clear() {
         snapshot = EMPTY
-        synced = false
         preferences.edit { clear() }
     }
 
@@ -116,26 +89,14 @@ class FolderRoles private constructor(private val account: Int) {
         return result
     }
 
-    private fun commit(newSnapshot: Snapshot, upload: Boolean) {
+    private fun commit(newSnapshot: Snapshot) {
         snapshot = newSnapshot
         preferences.edit { putString(KEY, encode(newSnapshot)) }
-        if (upload) {
-            push(newSnapshot)
-        }
         val messagesController = MessagesController.getInstance(account)
         messagesController.sortDialogs(null)
         NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload)
         val storage = MessagesStorage.getInstance(account)
         storage.storageQueue.postRunnable { storage.resetAllUnreadCounters(false) }
-    }
-
-    private fun push(value: Snapshot) {
-        val encoded = encode(value)
-        if (encoded.length > BotCloudStorage.MAX_VALUE_LENGTH) {
-            FileLog.e("FolderRoles: snapshot too large (${encoded.length})")
-            return
-        }
-        BotCloudStorage.getInstance(account).set(KEY, encoded)
     }
 
     private fun encode(value: Snapshot): String {
