@@ -7,10 +7,19 @@
       "component": "DefaultIcon",
       "titleRes": "AppIconDefault",
       "descriptionRes": "AppIconDefaultInfo",
-      "background": "@color/ic_background",
+      "background": "@drawable/lastgram_icon_pink_adaptive",
       "round": true,
       "author": "lastgram",
-      "foreground": "@drawable/ic_lastgram_mark",
+      "foreground": "@drawable/lastgram_icon_empty",
+      "monochrome": "@drawable/ic_lastgram_monochrome",
+      "legacy": false
+    },
+    {
+      "id": "black",
+      "title": "Black",
+      "author": "lastgram",
+      "background": "@drawable/lastgram_icon_black_adaptive",
+      "foreground": "@drawable/lastgram_icon_empty",
       "monochrome": "@drawable/ic_lastgram_monochrome",
       "legacy": false
     },

@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="@color/ic_background" android:pathData="M54,0 A54,54 0,1 0,54,108 A54,54 0,1 0,54,0 Z" />
-    <group android:pivotX="54" android:pivotY="54" android:scaleX="1.4" android:scaleY="1.4">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M29,46 L75,30 Q79,29 78,34 L65,75 Q64,79 61,76 L50,64 L63,45 L43,58 L29,51 Q25,49 29,46 Z M40,64 L46,67 L40,73 Z" />
-    </group>
-</vector>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/lastgram_icon_pink"
+    android:gravity="fill"
+    android:antialias="true"
+    android:filter="true" />

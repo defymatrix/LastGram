@@ -31,7 +31,6 @@ import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.R
 import org.telegram.messenger.browser.Browser
 import org.telegram.ui.ActionBar.ActionBar
-import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import java.util.ArrayList
@@ -93,17 +92,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
             PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())
             PreferenceItem.OTHER_CATEGORY -> presentFragment(OtherPreferencesActivity())
             PreferenceItem.RELEASES -> Browser.openUrl(parentActivity, BuildVars.RELEASES_URL)
-            PreferenceItem.SOURCE_CODE -> showDialog(AlertDialog.Builder(parentActivity)
-                .setTitle(getString(R.string.LastGramOpenSourceNotices))
-                .setMessage(getString(R.string.LastGramUpstreamAttribution))
-                .setPositiveButton(getString(R.string.exteraAppName)) { _, _ ->
-                    Browser.openUrl(parentActivity, BuildVars.GITHUB_APP_URL)
-                }
-                .setNeutralButton("exteraGram") { _, _ ->
-                    Browser.openUrl(parentActivity, "https://github.com/exteraSquad/exteraGram")
-                }
-                .setNegativeButton(getString(R.string.Close), null)
-                .create())
+            PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, BuildVars.GITHUB_APP_URL)
             PreferenceItem.REPORT_ISSUE -> Browser.openUrl(parentActivity, "https://github.com/defymatrix/LastGram/issues/new")
         }
     }

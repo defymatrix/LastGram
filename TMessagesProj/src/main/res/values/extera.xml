@@ -1465,13 +1465,14 @@
     <string name="MessageExportStickerToUser">Sticker sent to **%1$s**.</string>
     <string name="MessageExportStickerToChats">Sticker sent to **%1$s**.</string>
     <string name="LastGramUpstreamAttribution">Based on exteraGram</string>
-    <string name="LastGramOpenSourceNotices">Open-source notices</string>
+    <string name="LastGramOpenSourceNotices">Licenses</string>
     <string name="LastGramCloudSettings">Cloud Settings</string>
     <string name="LastGramCloudSettingsInfo">Save selected settings and folder roles to Saved Messages. Open the file on another device to restore them.\n\nSaved Messages is not end-to-end encrypted. Sessions and credentials are not included.</string>
     <string name="LastGramSaveSnapshot">Save Settings</string>
     <string name="LastGramSnapshotCaption">LastGram Settings</string>
     <string name="LastGramRestoreSnapshot">Restore Settings</string>
-    <string name="LastGramRestoreSnapshotInfo">Restore %1$d changed settings and roles for up to %2$d matching folders?\n\nOther settings will stay unchanged. Only restore files you trust.</string>
+    <string name="LastGramRestoreSnapshotInfo">Apply saved settings and folder roles?</string>
+    <string name="LastGramRestoreAction">Restore</string>
     <string name="LastGramSyncNotReady">Wait for your chat folders to load and try again.</string>
     <string name="LastGramSyncOwnMessages">Open this file in Saved Messages using the same account. Make sure your folders have loaded.</string>
     <string name="LastGramSyncInvalid">Couldn\'t read the settings file.</string>

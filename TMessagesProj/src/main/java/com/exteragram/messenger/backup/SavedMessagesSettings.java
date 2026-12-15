@@ -224,12 +224,11 @@ public final class SavedMessagesSettings {
         }
         try {
             JsonObject root = read(file);
-            Map<Integer, Integer> matched = matchingRoles(root, account, owner);
-            int changes = PreferencesUtils.getInstance().countCloudChanges(root.getAsJsonObject("settings"));
+            matchingRoles(root, account, owner);
             fragment.showDialog(new AlertDialog.Builder(fragment.getParentActivity())
                     .setTitle(LocaleController.getString(R.string.LastGramRestoreSnapshot))
-                    .setMessage(LocaleController.formatString(R.string.LastGramRestoreSnapshotInfo, changes, matched.size()))
-                    .setPositiveButton(LocaleController.getString(R.string.LastGramRestoreSnapshot), (d, w) -> {
+                    .setMessage(LocaleController.getString(R.string.LastGramRestoreSnapshotInfo))
+                    .setPositiveButton(LocaleController.getString(R.string.LastGramRestoreAction), (d, w) -> {
                         if (!ready(fragment, account, owner)) return;
                         try {
                             // Recheck the current folder inventory, not just the earlier preview.
