@@ -535,6 +535,61 @@ public class PreferencesUtils {
         }
     }
 
+    // Cloud snapshots deliberately contain only low-risk presentation/interaction settings.
+    // Never copy entire preference stores, AI roles/services, proxies, widget definitions or tokens.
+    private static final Set<String> CLOUD_APPEARANCE_KEYS = Set.of(
+            "avatarCorners", "singleCornerRadius", "dividerStyle", "hideActionBarStatus",
+            "centerTitle", "hideStories", "hideFloatingButton", "hideDialogsSearchBar",
+            "senderMiniAvatars", "titleText", "tabIcons", "hideAllChats", "squareFab",
+            "sectionRadius", "newLoadingStyle", "newSliderStyle", "newSwitchStyle",
+            "newChatHeaderStyle", "newNavigationBarStyle", "newFabStyle", "newProfileActionsStyle",
+            "newPlayerStyle", "useSystemFonts", "gooeyAvatarAnimation", "transitionAnimation",
+            "glassOutlineStyle", "glassMessageMenu", "navigationDrawer", "immersiveDrawerAnimation",
+            "hideNavigationBarLabels", "mainMenuLayout", "mainMenuHiddenItems", "stickerSize",
+            "stickerTimeMode", "replyColors", "replyEmoji", "replyBackground", "stickerShape",
+            "hideReactionsInPrivateChats", "hideReactionsInChannels", "hideReactionsInGroups",
+            "doubleTapAction", "doubleTapActionOutOwner", "swipeActions", "swipeActionsLoop",
+            "swipeActionsReversed", "bottomButton", "hideKeyboardOnScroll", "removeMessageTail",
+            "replaceEditedWithIcon", "stickerCornerRoundness"
+    );
+    private static final Set<String> CLOUD_MAIN_KEYS = Set.of(
+            "ChatSwipeAction", "mediaColumnsCount", "bubbleRadius", "fons_size"
+    );
+
+    JsonObject getCloudSettings() {
+        JsonObject result = new JsonObject();
+        for (String config : new String[]{ExteraConfig.CONFIG_NAME, MAIN_CONFIG}) {
+            JsonObject values = new JsonObject();
+            Set<String> keys = config.equals(MAIN_CONFIG) ? CLOUD_MAIN_KEYS : CLOUD_APPEARANCE_KEYS;
+            Map<String, ?> stored = getPreferences(config).getAll();
+            for (String key : keys) {
+                Object value = stored.get(key);
+                if (isExpectedValue(config, key, value)) {
+                    values.add(key, gson.toJsonTree(value));
+                }
+            }
+            result.add(config, values);
+        }
+        return result;
+    }
+
+    boolean isCloudSettings(JsonObject settings) {
+        if (settings == null || settings.size() != 2) return false;
+        for (String config : new String[]{ExteraConfig.CONFIG_NAME, MAIN_CONFIG}) {
+            if (!settings.has(config) || !settings.get(config).isJsonObject()) return false;
+            Set<String> keys = config.equals(MAIN_CONFIG) ? CLOUD_MAIN_KEYS : CLOUD_APPEARANCE_KEYS;
+            for (Map.Entry<String, JsonElement> entry : settings.getAsJsonObject(config).entrySet()) {
+                if (!keys.contains(entry.getKey()) || !isExpectedValue(config, entry.getKey(), entry.getValue())) return false;
+            }
+        }
+        return true;
+    }
+
+    void applyCloudSettings(JsonObject settings, Activity activity, INavigationLayout parentLayout) {
+        if (!isCloudSettings(settings)) throw new IllegalArgumentException("Invalid cloud settings");
+        applySettings(settings, activity, parentLayout);
+    }
+
     private JsonObject toJsonObject(String config, Map<String, ?> map) {
         JsonObject jsonObject = new JsonObject();
 
@@ -557,7 +612,11 @@ public class PreferencesUtils {
 
         AiConfig.ensureConfigMigrated();
         JsonObject jsonObject = getJsonObject(backupFile);
+        applySettings(jsonObject, activity, parentLayout);
+    }
 
+    private void applySettings(JsonObject jsonObject, Activity activity, INavigationLayout parentLayout) {
+        if (jsonObject == null) return;
         for (String config : configs) {
             importConfig(jsonObject, config);
         }

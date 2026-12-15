@@ -20,6 +20,7 @@ import android.view.View
 import android.widget.TextView
 import com.exteragram.messenger.*
 import com.exteragram.messenger.backup.PreferencesUtils
+import com.exteragram.messenger.backup.SavedMessagesSettings
 import com.exteragram.messenger.export.ui.ExportActivity
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.FileLog
@@ -46,7 +47,8 @@ class OtherPreferencesActivity : BasePreferencesActivity() {
         EXPORT_DATA,
         EXPORT_SETTINGS,
         RESET_SETTINGS,
-        DELETE_ACCOUNT;
+        DELETE_ACCOUNT,
+        CLOUD_SETTINGS;
 
         val id: Int = ordinal + 1
     }
@@ -57,6 +59,7 @@ class OtherPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader(getString(R.string.DataAndAccount)))
         items.add(uButton(OtherItem.EXPORT_DATA, getString(R.string.ExportData), R.drawable.msg_archive, linkAlias = "exportData"))
         items.add(uButton(OtherItem.EXPORT_SETTINGS, getString(R.string.ExportSettings), R.drawable.msg_settings, linkAlias = "exportSettings"))
+        items.add(uButton(OtherItem.CLOUD_SETTINGS, getString(R.string.LastGramCloudSettings), R.drawable.msg_settings, linkAlias = "cloudSettings"))
         items.add(uButton(OtherItem.RESET_SETTINGS, getString(R.string.ResetSettings), R.drawable.msg_reset, linkAlias = "resetSettings"))
         items.add(uButton(OtherItem.DELETE_ACCOUNT, getString(R.string.DeleteAccount), R.drawable.msg_clearcache, red = true, linkAlias = "deleteAccount"))
         items.add(UItem.asShadow())
@@ -68,6 +71,7 @@ class OtherPreferencesActivity : BasePreferencesActivity() {
             OtherItem.CRASHLYTICS, OtherItem.ANALYTICS -> Unit
             OtherItem.EXPORT_DATA -> ExportActivity.open(this)
             OtherItem.EXPORT_SETTINGS -> PreferencesUtils.getInstance().exportSettings(this)
+            OtherItem.CLOUD_SETTINGS -> SavedMessagesSettings.show(this)
             OtherItem.RESET_SETTINGS -> handleResetSettingsClick()
             OtherItem.DELETE_ACCOUNT -> handleDeleteAccountClick()
         }

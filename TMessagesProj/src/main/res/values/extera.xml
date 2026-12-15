@@ -1466,4 +1466,13 @@
     <string name="MessageExportStickerToChats">Sticker sent to **%1$s**.</string>
     <string name="LastGramUpstreamAttribution">Based on exteraGram</string>
     <string name="LastGramOpenSourceNotices">Open-source notices</string>
+    <string name="LastGramCloudSettings">Cloud settings</string>
+    <string name="LastGramCloudSettingsInfo">Save a copy of selected appearance, navigation and chat preferences, plus folder roles, to your own Telegram Saved Messages. Open the file there on another LastGram device to restore it. Saved Messages is Telegram cloud storage, not end-to-end encrypted. No sessions, passwords, proxy credentials, AI credentials or custom widget definitions are included. Nothing is uploaded automatically.</string>
+    <string name="LastGramSaveSnapshot">Save snapshot</string>
+    <string name="LastGramSnapshotCaption">LastGram settings snapshot</string>
+    <string name="LastGramRestoreSnapshot">Restore snapshot</string>
+    <string name="LastGramRestoreSnapshotInfo">Apply %1$d changed settings and restore roles for up to %2$d matching folders? Existing settings not present in this file and unmatched folders will stay unchanged. Only restore a snapshot you trust.</string>
+    <string name="LastGramSyncNotReady">Open your chats and let your folders finish loading, then try again.</string>
+    <string name="LastGramSyncOwnMessages">Open this snapshot in Saved Messages on the same Telegram account after your folders have loaded.</string>
+    <string name="LastGramSyncInvalid">This settings snapshot could not be processed. Check the file and try again.</string>
 </resources>

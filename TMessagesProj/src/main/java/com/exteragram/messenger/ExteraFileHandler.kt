@@ -16,6 +16,7 @@ package com.exteragram.messenger
 
 import com.exteragram.messenger.backup.BackupBottomSheet
 import com.exteragram.messenger.backup.PreferencesUtils
+import com.exteragram.messenger.backup.SavedMessagesSettings
 import com.exteragram.messenger.icons.IconManager
 import com.exteragram.messenger.pillstack.custom.CustomPillIO
 import com.exteragram.messenger.plugins.PluginsController
@@ -32,7 +33,7 @@ object ExteraFileHandler {
     fun getFileIcon(file: File?, fileName: String?, fileMessage: MessageObject?): Int {
         val name = fileName?.takeIf { it.isNotEmpty() }?.lowercase(Locale.ROOT) ?: return MediaActionDrawable.ICON_FILE
         return when {
-            PreferencesUtils.isBackupFile(name) -> MediaActionDrawable.ICON_SETTINGS
+            SavedMessagesSettings.isSnapshotFile(name) || PreferencesUtils.isBackupFile(name) -> MediaActionDrawable.ICON_SETTINGS
             name.endsWith(".icons") -> MediaActionDrawable.ICON_STICKERS
             CustomPillIO.isPillFile(name) -> MediaActionDrawable.ICON_PILL
             file != null && PluginsController.isPlugin(file, fileMessage) -> MediaActionDrawable.ICON_PLUGIN
@@ -60,6 +61,7 @@ object ExteraFileHandler {
         val name = fileName?.lowercase(Locale.ROOT) ?: return false
         val path = file.absolutePath
         when {
+            SavedMessagesSettings.isSnapshotFile(name) -> SavedMessagesSettings.open(fragment, file, source)
             PreferencesUtils.getInstance().isBackup(file) -> BackupBottomSheet(fragment, file).showIfPossible()
             PluginsController.isPlugin(file, fileMessage) -> if (source != null) {
                 PluginsController.getInstance().showInstallDialog(fragment, source, path)

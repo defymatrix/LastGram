@@ -73,6 +73,22 @@ class FolderRoles private constructor(private val account: Int) {
         }
     }
 
+    fun applyCloudRoles(modes: Map<Int, Int>) {
+        val userConfig = UserConfig.getInstance(account)
+        if (!userConfig.isClientActivated || !userConfig.filtersLoaded) return
+        val updated = HashMap(snapshot.modes)
+        val filters = MessagesController.getInstance(account).dialogFiltersById
+        for ((id, mode) in modes) {
+            val filter = filters.get(id) ?: continue
+            if (!supportsFlags(filter.flags)) continue
+            when (mode) {
+                MODE_NONE -> updated.remove(id)
+                MODE_OWNER, MODE_ADMIN -> updated[id] = mode
+            }
+        }
+        if (updated != snapshot.modes) commit(Snapshot(updated, System.currentTimeMillis()))
+    }
+
     fun clear() {
         snapshot = EMPTY
         preferences.edit { clear() }
