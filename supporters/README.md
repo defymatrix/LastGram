@@ -13,7 +13,16 @@ openssl pkey -in "$HOME/.lastgram-supporters/private.pem" -pubout -outform DER -
 ```
 Add only `supporters-public.der` to `TMessagesProj/src/main/assets/lastgram/` in an approved source commit. Keep the private key offline, never in chat, GitHub, the APK, or a workflow log. Key rotation requires an app update.
 
-Maintain an offline JSON list containing only users who explicitly consent to a public association with their numeric Telegram ID and role. Each record has `user_id`, `role` (SUPPORTER/FOUNDING/CONTRIBUTOR/DEVELOPER), `number` (0 for none; nonzero only for supporter/founding), and `document_id` (a Telegram custom emoji document ID you are authorized to use). Use strings for IDs to avoid JSON precision loss. The registry is public, not private. No real entries or emoji IDs are provided by this patch.
+Maintain an offline JSON list containing only users who explicitly consent to a public association with their numeric Telegram ID and role. Each record has `user_id`, `role` (SUPPORTER/FOUNDING/CONTRIBUTOR/DEVELOPER), and `number` (0 for none; nonzero only for supporter/founding). An optional `document_id` overrides the maintainer-selected default artwork. Use strings for IDs to avoid JSON precision loss. The registry is public, not private. No real recipients have been enrolled.
+
+| Role | Default Telegram custom emoji document ID |
+| --- | --- |
+| DEVELOPER | 5839389161424953557 |
+| CONTRIBUTOR | 5838966991909560657 |
+| SUPPORTER | 5838989016501855229 |
+| FOUNDING | 5839028710589604437 |
+
+The maintainer supplied these IDs. Actual emoji availability and rendering require Telegram/device verification. The defaults are applied at signing time, so future artwork changes do not require an APK rebuild.
 
 ```sh
 python3 Tools/sign_supporters.py --entries "$HOME/.lastgram-supporters/entries.json" --key "$HOME/.lastgram-supporters/private.pem" --revision 1 --days 30 --out /tmp/registry.bin
