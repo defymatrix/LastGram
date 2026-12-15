@@ -9,12 +9,14 @@ Base: 13.2.9 candidate df4373bb8b34d42f82a8ba17550b172aec67b33f. No blanket perm
 - AI request headers used exteraGram name/referrer; use LastGram name and repository URL. This is identity metadata, not an additional request.
 - Manifest SMS Retriever receiver formerly accepted broadcasts without the Google sender permission. Restrict the receiver with android:permission, not uses-permission, and handle missing extras. Google's documented mechanism is available in Google Play services 19.8.31 and later. Test SMS autofill with current Play services and manual code entry; very old services may lose autofill. Reference: https://developers.google.com/identity/sms-retriever/user-consent/request and https://developers.google.com/android/reference/com/google/android/gms/auth/api/phone/SmsRetriever.
 
+- Four internal foreground services (VideoEncodingService, StoryUploadingService, ImportingService and LocationSharingService) have no exported intent-filter contract and return null from onBind. Source inventory and direct callers confirm explicit in-app starts via VideoEncodingService.start/MediaController, StoriesController.startForeground, SendMessagesHelper history/sticker imports and LocationController.startService. Set exported=false; keep enabled, service types, lifecycle and all legitimate in-app callers unchanged. Test video conversion, story upload, sticker/history import and live location. Source review cannot rule out undocumented third-party explicit callers; no public contract found. Keep media-browser, calls, FCM, account/contacts and car integrations unchanged.
+
 ## Retain / investigate before changing
 
 | Area | Evidence and decision |
 | --- | --- |
 | Cleartext | App-wide enabled; Telegram browser, user HTTP endpoints, local AI/widget servers may depend on it. No blanket denial. Review origin/redirect handling per feature. |
-| Exported services | Manifest exposes internal-looking media/upload/location/notification services as well as system integrations. Inventory call sites and external contracts before restricting; inspect merged Lite manifest and test external callers. |
+| Exported services | Four internal media/upload/location services are now private after caller review. Remaining exported services and integrations require individual contract review; inspect merged Lite manifest and test external callers. |
 | Android backup | BackupAgent explicitly backs up saved_tokens and saved_tokens_login for recovery. Do not remove without recovery analysis; inspect Android 12+ device transfer behavior separately. |
 | AI credentials | Service.key is serialized in private aiConfig preferences; not Android Keystore encryption. Base64 helpers are not encryption. Standard backup allowlist excludes services/history; Cloud Settings excludes those and AI roles. Do not migrate secrets without key lifecycle, rollback and device transfer tests. |
 | Custom widgets | Dedicated secrets store is not on either backup allowlist, but literal secrets in user URLs/headers/payloads can be part of normal exported widget definitions. Redirects and imported definitions need targeted review. |
@@ -24,6 +26,8 @@ Base: 13.2.9 candidate df4373bb8b34d42f82a8ba17550b172aec67b33f. No blanket perm
 | Network | Literal URL inventory is not traffic evidence. Review native, dynamic and user-selected destinations and capture traffic on a controlled test device. |
 
 ## Verification
+
+Initial isolated audit run 49510977944 completed successfully in 22 seconds at 2190ac71 plus audit workflow. 20 ProviderHost checks, 20 SnapshotFileIdentity checks, resource XML/format-argument validation, and inventory of 2,894 checked-out Java/Kotlin/XML files. Zero matches for the specific Firebase implementation-name patterns (not proof of resolved SDK absence); two exteragram.app literal host matches remain to classify. The service boundary change follows that audit and needs its own source assertion and device tests.
 
 Run Tools/audit_lastgram.py for a repeatable source inventory. It prints manifest boundary names/actions, literal hosts (not URL paths/query strings), candidate telemetry references and caller paths. It does not prove reachability or security. Run the Java ProviderHostTest and SnapshotFileIdentityTest with the JDK; build both Lite ABIs on the normal release workflow after source review. For 13.2.10, expect codes 73111/73115.
 

@@ -21,7 +21,7 @@ def local(path):
     return str(path.relative_to(ROOT))
 
 def main():
-    manifests = sorted(SRC.glob("*/AndroidManifest.xml"))
+    manifests = sorted(set(SRC.glob("*/AndroidManifest.xml")) | set((ROOT / "TMessagesProj/config").rglob("AndroidManifest.xml")))
     main_manifest = SRC / "main/AndroidManifest.xml"
     assert main_manifest in manifests
     for path in manifests:
@@ -47,6 +47,13 @@ def main():
     sms = [r for r in manifest.findall("application/receiver") if r.get(NS+"name") == ".SmsReceiver"]
     assert len(sms) == 1 and sms[0].get(NS+"permission") == "com.google.android.gms.auth.api.phone.permission.SEND"
     assert not any(p.get(NS+"name") == "com.google.android.gms.auth.api.phone.permission.SEND" for p in manifest.findall("uses-permission"))
+
+    internal_services = [".VideoEncodingService","org.telegram.ui.Stories.recorder.StoryUploadingService",".ImportingService",".LocationSharingService"]
+    for name in internal_services:
+        entries = [s for s in manifest.findall("application/service") if s.get(NS+"name") == name]
+        assert len(entries) == 1 and entries[0].get(NS+"exported") == "false", name
+        assert entries[0].find("intent-filter") is None, name
+    print("Internal service boundary checks passed:", len(internal_services))
 
     app_sources = SRC / "main/java"
     own = app_sources / "com/exteragram"
