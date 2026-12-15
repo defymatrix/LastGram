@@ -1,4 +1,6 @@
-# Optional services — 13.2.8 candidate
+# Optional services — 13.2.8 and 13.2.9 candidates
+
+13.2.9 fixes a device-reported external-editor fallback when opening a Saved Messages snapshot. Identifies snapshots before local-path validation using dedicated MIME, original/attachment names and filename attributes; only probes small candidate documents in the current account's Saved Messages for the exact 13.2.8 JSON prefix. Known snapshots never fall through when missing or invalid. Native chat and shared/search document opening both use the internal handler. Full owner/schema/size validation and explicit confirmation remain unchanged. Exact failing route on the reporting device is not confirmed; retest an already-created 13.2.8 file as well as a new snapshot. No general file association or manifest change.
 
 Based on 13.2.7; the existing build remains independent. This is a new draft, not a release.
 

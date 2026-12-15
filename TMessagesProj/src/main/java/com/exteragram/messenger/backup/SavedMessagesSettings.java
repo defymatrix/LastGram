@@ -2,6 +2,8 @@ package com.exteragram.messenger.backup;
 
 import android.os.Bundle;
 import com.exteragram.messenger.utils.folders.FolderRoles;
+import com.exteragram.messenger.utils.chats.ChatUtils;
+import org.telegram.tgnet.TLRPC;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -23,20 +25,63 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
 /** Explicit, account-bound settings snapshots. No automatic uploads or restores. */
 public final class SavedMessagesSettings {
-    public static final String EXTENSION = ".lastgram-sync";
-    private static final int MAX_BYTES = 128 * 1024;
+    public static final String EXTENSION = SnapshotFileIdentity.EXTENSION;
+    private static final int MAX_BYTES = SnapshotFileIdentity.MAX_BYTES;
     private static final String FORMAT = "lastgram-settings-v1";
 
     private SavedMessagesSettings() {}
 
     public static boolean isSnapshotFile(String name) {
-        return name != null && name.toLowerCase(Locale.ROOT).endsWith(EXTENSION);
+        return SnapshotFileIdentity.isName(name);
+    }
+
+    /**
+     * Consume a recognised snapshot even when the cache file is absent or the
+     * payload is invalid. It must never fall through to an external editor.
+     */
+    public static boolean tryOpen(BaseFragment fragment, MessageObject source) {
+        if (fragment == null || source == null || source.getDocument() == null) return false;
+        TLRPC.Document document = source.getDocument();
+        boolean identified = SnapshotFileIdentity.matchesMetadata(document.mime_type,
+                source.getDocumentName(), source.getFileName(), document.file_name, document.file_name_fixed);
+        if (!identified) {
+            for (TLRPC.DocumentAttribute attr : document.attributes) {
+                if (attr instanceof TLRPC.TL_documentAttributeFilename && isSnapshotFile(attr.file_name)) {
+                    identified = true;
+                    break;
+                }
+            }
+        }
+        int account = fragment.getCurrentAccount();
+        UserConfig config = UserConfig.getInstance(account);
+        long owner = config.getClientUserId();
+        boolean own = config.isClientActivated() && owner > 0 && source.currentAccount == account
+                && source.getDialogId() == owner && UserConfig.selectedAccount == account;
+        boolean probe = SnapshotFileIdentity.canProbe(document.mime_type, document.size, own);
+        if (!identified && !probe) return false;
+        String path = ChatUtils.getInstance().getPathToMessage(source);
+        File file = path == null || path.isEmpty() ? null : new File(path);
+        if (file != null && isSnapshotFile(file.getName())) identified = true;
+        if (!identified && file != null && file.isFile()
+                && SnapshotFileIdentity.canProbe(document.mime_type, file.length(), own)) {
+            try (FileInputStream in = new FileInputStream(file)) {
+                identified = SnapshotFileIdentity.hasV1Prefix(in);
+            } catch (Exception ignored) {
+                // No evidence of a snapshot; keep normal document behavior.
+            }
+        }
+        if (!identified) return false;
+        if (file == null || !file.isFile()) {
+            error(fragment, R.string.LastGramSyncDownloadFirst);
+            return true;
+        }
+        open(fragment, file, source);
+        return true;
     }
 
     private static boolean ready(BaseFragment fragment, int account, long owner) {
@@ -107,7 +152,7 @@ public final class SavedMessagesSettings {
             String path = file.getAbsolutePath();
             SendMessagesHelper.prepareSendingDocument(AccountInstance.getInstance(account),
                     path, path, null, LocaleController.getString(R.string.LastGramSnapshotCaption),
-                    "application/octet-stream", owner, null, null, null, null, null,
+                    SnapshotFileIdentity.MIME, owner, null, null, null, null, null,
                     false, 0, null, null, false);
             file = null; // Sending owns the cache file now; do not delete it if navigation fails.
             // The normal Telegram send UI displays pending/failed delivery; do not claim upload success here.

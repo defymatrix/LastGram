@@ -44,6 +44,7 @@ object ExteraFileHandler {
 
     @JvmStatic
     fun open(fragment: BaseFragment, messageObject: MessageObject?): Boolean {
+        if (SavedMessagesSettings.tryOpen(fragment, messageObject)) return true
         val fileName = messageObject?.documentName ?: return false
         val path = ChatUtils.getInstance().getPathToMessage(messageObject)
         if (path.isNullOrEmpty()) {

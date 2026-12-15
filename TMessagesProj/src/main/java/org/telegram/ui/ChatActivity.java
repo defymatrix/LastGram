@@ -155,6 +155,7 @@ import com.exteragram.messenger.ai.ui.AiResponseAlert;
 import com.exteragram.messenger.api.dto.BadgeDTO;
 import com.exteragram.messenger.backup.PreferencesUtils;
 import com.exteragram.messenger.backup.BackupBottomSheet;
+import com.exteragram.messenger.backup.SavedMessagesSettings;
 import com.exteragram.messenger.badges.BadgesController;
 import com.exteragram.messenger.camera.InstantCameraZoomSlider;
 import com.exteragram.messenger.components.ActionRow;
@@ -45286,6 +45287,9 @@ public class ChatActivity extends BaseFragment implements
                 createMenu(cell, false, false, x, y, false);
                 return;
             } else if (message.isSending()) {
+                return;
+            }
+            if (SavedMessagesSettings.tryOpen(ChatActivity.this, message)) {
                 return;
             }
             if (fullPreview && message != null && message.messageOwner != null && message.messageOwner.media != null && message.messageOwner.media.webpage != null && !TextUtils.isEmpty(message.messageOwner.media.webpage.url)) {

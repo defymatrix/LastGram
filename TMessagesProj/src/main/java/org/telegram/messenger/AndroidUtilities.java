@@ -152,6 +152,7 @@ import com.google.android.gms.tasks.Task;
 
 import com.exteragram.messenger.DividerStyle;
 import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.backup.SavedMessagesSettings;
 import com.exteragram.messenger.pdf.ui.PdfViewerActivity;
 import com.exteragram.messenger.proxy.ProxyController;
 import com.exteragram.messenger.utils.ui.FontUtils;
@@ -4300,6 +4301,9 @@ public class AndroidUtilities {
 
     public static void openDocument(MessageObject message, Activity activity, BaseFragment parentFragment) {
         if (message == null) {
+            return;
+        }
+        if (SavedMessagesSettings.tryOpen(parentFragment, message)) {
             return;
         }
         TLRPC.Document document = message.getDocument();
