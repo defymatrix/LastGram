@@ -52,11 +52,13 @@ object BadgesController {
     val SUPPORTER_BADGE = BadgeDTO(5391059537102927631L, null)
     val TRUSTED_BADGE = BadgeDTO(5452008215409629764L, null)
 
-    // LastGram has no external badge directory. Do not read old upstream profile caches.
+    // Only the separate signed LastGram registry can supply cosmetic badges.
+    // Never restore upstream profile caches or turn display roles into privileges.
     fun onProfilesSynced(profiles: List<ProfileDTO>) = Unit
 
     @JvmOverloads
-    fun getBadge(obj: TLObject? = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): BadgeDTO? = null
+    fun getBadge(obj: TLObject? = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): BadgeDTO? =
+        if (obj is TLRPC.User) LastGramSupporters.badge(obj.id) else null
 
     @JvmOverloads
     fun hasBadge(obj: TLObject = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): Boolean = false
@@ -107,10 +109,8 @@ object BadgesController {
         enterFrom: SupporterEnterFrom? = null
     ) {
         user ?: return
-        val isDev = isDeveloper(user)
-        if (!isDev && !hasCustomBadge(user)) return
         val badge = getBadge(user) ?: return
-        val fallbackText = LocaleController.formatString(if (isDev) R.string.Developer else R.string.Supporter, user.first_name)
+        val fallbackText = LocaleController.getString(R.string.LastGramSupporter)
         showBadgeBulletin(
             fragment,
             badge,

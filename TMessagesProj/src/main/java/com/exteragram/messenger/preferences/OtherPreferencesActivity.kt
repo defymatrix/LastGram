@@ -21,6 +21,7 @@ import android.widget.TextView
 import com.exteragram.messenger.*
 import com.exteragram.messenger.backup.PreferencesUtils
 import com.exteragram.messenger.backup.SavedMessagesSettings
+import com.exteragram.messenger.badges.LastGramSupporters
 import com.exteragram.messenger.export.ui.ExportActivity
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.FileLog
@@ -48,7 +49,8 @@ class OtherPreferencesActivity : BasePreferencesActivity() {
         EXPORT_SETTINGS,
         RESET_SETTINGS,
         DELETE_ACCOUNT,
-        CLOUD_SETTINGS;
+        CLOUD_SETTINGS,
+        SUPPORTERS;
 
         val id: Int = ordinal + 1
     }
@@ -63,6 +65,9 @@ class OtherPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(OtherItem.RESET_SETTINGS, getString(R.string.ResetSettings), R.drawable.msg_reset, linkAlias = "resetSettings"))
         items.add(uButton(OtherItem.DELETE_ACCOUNT, getString(R.string.DeleteAccount), R.drawable.msg_clearcache, red = true, linkAlias = "deleteAccount"))
         items.add(UItem.asShadow())
+        items.add(UItem.asHeader(getString(R.string.LastGramSupporters)))
+        items.add(uButton(OtherItem.SUPPORTERS, getString(R.string.LastGramSupporters), R.drawable.msg_fave, linkAlias = "lastgramSupporters"))
+        items.add(UItem.asShadow())
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
@@ -72,6 +77,7 @@ class OtherPreferencesActivity : BasePreferencesActivity() {
             OtherItem.EXPORT_DATA -> ExportActivity.open(this)
             OtherItem.EXPORT_SETTINGS -> PreferencesUtils.getInstance().exportSettings(this)
             OtherItem.CLOUD_SETTINGS -> SavedMessagesSettings.show(this)
+            OtherItem.SUPPORTERS -> LastGramSupporters.show(this)
             OtherItem.RESET_SETTINGS -> handleResetSettingsClick()
             OtherItem.DELETE_ACCOUNT -> handleDeleteAccountClick()
         }

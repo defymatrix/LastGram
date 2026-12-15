@@ -1,0 +1,21 @@
+# LastGram public supporter directory
+
+Optional cosmetic badges. No donations, payments, accounts, privileged flags, backend, or Firebase changes are introduced.
+
+The maintainer must generate and protect a separate RSA signing key (never use the APK key). Only the public DER key is installed in the app. Until then the directory is disabled, no request is made, and no users receive a badge. The GitHub path is fixed to `supporters/registry.bin` on main. Refresh is explicitly user initiated; a local signed cache is checked on app initialization. Use increasing revisions and 1–90 day validity; publish an empty higher-revision registry to revoke all entries. Devices which do not refresh may display old valid entries until expiry. No individual lookup requests are sent, although GitHub receives normal HTTP connection metadata.
+
+Example local maintainer commands (keep the private directory outside any repository):
+```sh
+umask 077
+mkdir -p "$HOME/.lastgram-supporters"
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$HOME/.lastgram-supporters/private.pem"
+openssl pkey -in "$HOME/.lastgram-supporters/private.pem" -pubout -outform DER -out "$HOME/.lastgram-supporters/supporters-public.der"
+```
+Add only `supporters-public.der` to `TMessagesProj/src/main/assets/lastgram/` in an approved source commit. Keep the private key offline, never in chat, GitHub, the APK, or a workflow log. Key rotation requires an app update.
+
+Maintain an offline JSON list containing only users who explicitly consent to a public association with their numeric Telegram ID and role. Each record has `user_id`, `role` (SUPPORTER/FOUNDING/CONTRIBUTOR/DEVELOPER), `number` (0 for none; nonzero only for supporter/founding), and `document_id` (a Telegram custom emoji document ID you are authorized to use). Use strings for IDs to avoid JSON precision loss. The registry is public, not private. No real entries or emoji IDs are provided by this patch.
+
+```sh
+python3 Tools/sign_supporters.py --entries "$HOME/.lastgram-supporters/entries.json" --key "$HOME/.lastgram-supporters/private.pem" --revision 1 --days 30 --out /tmp/registry.bin
+```
+Review and publish the binary as `supporters/registry.bin` on main after approval. No auto-publication is implemented. An empty JSON list is valid.

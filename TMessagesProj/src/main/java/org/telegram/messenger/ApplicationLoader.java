@@ -269,6 +269,7 @@ public class ApplicationLoader extends Application implements Provider {
                 SendMessagesHelper.getInstance(a).checkUnsentMessages();
             }
         }
+        com.exteragram.messenger.badges.LastGramSupporters.loadCached();
         checkProxyForNetworkState();
 
         ApplicationLoader app = (ApplicationLoader) ApplicationLoader.applicationContext;

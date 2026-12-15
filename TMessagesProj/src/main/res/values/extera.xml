@@ -1475,4 +1475,14 @@
     <string name="LastGramSyncNotReady">Open your chats and let your folders finish loading, then try again.</string>
     <string name="LastGramSyncOwnMessages">Open this snapshot in Saved Messages on the same Telegram account after your folders have loaded.</string>
     <string name="LastGramSyncInvalid">This settings snapshot could not be processed. Check the file and try again.</string>
+    <string name="LastGramSupporters">LastGram supporters</string>
+    <string name="LastGramSupportersInfo">Optional community badges for consenting supporters and contributors. Refresh downloads the same signed public directory for everyone from LastGram’s GitHub repository. It does not send your Telegram account ID. Badges do not unlock features or grant privileges.</string>
+    <string name="LastGramRefreshSupporters">Refresh badges</string>
+    <string name="LastGramSupportersUnavailable">The LastGram supporter directory is not configured yet.</string>
+    <string name="LastGramSupportersUpdated">The signed supporter directory has been updated.</string>
+    <string name="LastGramSupportersRefreshFailed">Could not verify a current supporter directory. Any previously verified, unexpired badges remain available.</string>
+    <string name="LastGramSupporter">LastGram supporter</string>
+    <string name="LastGramFoundingSupporter">LastGram founding supporter</string>
+    <string name="LastGramContributor">LastGram contributor</string>
+    <string name="LastGramDeveloper">LastGram developer</string>
 </resources>
