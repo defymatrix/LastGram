@@ -30,7 +30,7 @@ import javax.net.ssl.HttpsURLConnection;
 public final class LastGramSupporters {
     private static final String PUBLIC_KEY = "lastgram/supporters-public.der";
     private static final String REGISTRY_URL =
-            "https://raw.githubusercontent.com/defymatrix/LastGram/main/supporters/registry.bin";
+            "https://raw.githubusercontent.com/defymatrix/LastGram/supporters-registry/supporters/registry.bin";
     private static final AtomicBoolean requested = new AtomicBoolean();
     private static final AtomicBoolean refreshing = new AtomicBoolean();
     // Do not block Telegram's global work queue with a network request. The thread
