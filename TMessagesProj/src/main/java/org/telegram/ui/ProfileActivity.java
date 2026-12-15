@@ -143,6 +143,7 @@ import com.exteragram.messenger.api.ApiController;
 import com.exteragram.messenger.api.db.ExteraDatabase;
 import com.exteragram.messenger.api.dto.BadgeDTO;
 import com.exteragram.messenger.badges.BadgesController;
+import com.exteragram.messenger.badges.LastGramSupporters;
 import com.exteragram.messenger.export.ui.ExportActivity;
 import com.exteragram.messenger.export.ui.ExportUiHelper;
 import com.exteragram.messenger.components.supporter.SupporterBadgeEditSheet;
@@ -748,6 +749,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int channelInfoRow;
     private int usernameRow;
     private int idDcRow;
+    private int lastGramSupporterRow = -1;
     private int notificationsDividerRow;
     private int notificationsRow;
     private int bizHoursRow;
@@ -9787,6 +9789,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (userId != 0) {
                 if (infoChanged) {
                     updateProfileData(true);
+                    updateLastGramSupporterRow();
                 }
                 if ((mask & MessagesController.UPDATE_MASK_PHONE) != 0) {
                     if (listView != null) {
@@ -10330,6 +10333,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
 
         updateProfileData(true);
+        updateLastGramSupporterRow();
 
         nowPlayingHandler.postDelayed(nowPlayingRunnable, NOW_PLAYING_THRESHOLD);
 
@@ -11352,6 +11356,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         birthdayRow = -1;
         setUsernameRow = -1;
         idDcRow = -1;
+        lastGramSupporterRow = -1;
         bioRow = -1;
         channelRow = -1;
         channelDividerRow = -1;
@@ -11523,6 +11528,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 numberRow = rowCount++;
                 setUsernameRow = rowCount++;
                 if (ExteraConfig.getShowIdAndDc() != 0) idDcRow = rowCount++;
+                if (LastGramSupporters.profileBadge(user) != null) lastGramSupporterRow = rowCount++;
                 bioRow = rowCount++;
 
                 settingsSectionRow = rowCount++;
@@ -11617,6 +11623,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     usernameRow = rowCount++;
                 }
                 if (ExteraConfig.getShowIdAndDc() != 0) idDcRow = rowCount++;
+                if (LastGramSupporters.profileBadge(user) != null) lastGramSupporterRow = rowCount++;
                 if (userInfo != null) {
                     if (userInfo.birthday != null) {
                         birthdayRow = rowCount++;
@@ -14462,6 +14469,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
                         detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), needsDivider);
+                    } else if (position == lastGramSupporterRow) {
+                        BadgeDTO badge = LastGramSupporters.profileBadge(getMessagesController().getUser(userId));
+                        detailCell.setTextAndValue(badge == null ? "" : badge.getText(),
+                                getString(R.string.LastGramCommunityRole), needsDivider);
                     } else if (position == idDcRow) {
                         long id = 0;
                         String dc = "";
@@ -15287,6 +15298,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
+            if (lastGramSupporterRow >= 0 && holder.getAdapterPosition() == lastGramSupporterRow) return false;
             if (notificationRow != -1) {
                 int position = holder.getAdapterPosition();
                 return position == notificationRow || position == numberRow || position == privacyRow ||
@@ -15325,7 +15337,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == idDcRow || position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
+            } else if (position == lastGramSupporterRow || position == idDcRow || position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
@@ -16360,6 +16372,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return arrayList;
     }
 
+    private void updateLastGramSupporterRow() {
+        if (userId == 0 || listAdapter == null) return;
+        boolean shouldShow = LastGramSupporters.profileBadge(getMessagesController().getUser(userId)) != null;
+        if (shouldShow != (lastGramSupporterRow >= 0)) {
+            updateListAnimated(false);
+        } else if (lastGramSupporterRow >= 0) {
+            listAdapter.notifyItemChanged(lastGramSupporterRow);
+        }
+    }
+
     public void updateListAnimated(boolean updateOnlineCount) {
         updateListAnimated(updateOnlineCount, false);
     }
@@ -16750,6 +16772,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, channelInfoRow, sparseIntArray);
             put(++pointer, usernameRow, sparseIntArray);
             put(++pointer, idDcRow, sparseIntArray);
+            put(++pointer, lastGramSupporterRow, sparseIntArray);
             //put(++pointer, notificationsDividerRow, sparseIntArray);
             put(++pointer, reportDividerRow, sparseIntArray);
             put(++pointer, notificationsRow, sparseIntArray);

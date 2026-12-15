@@ -58,7 +58,7 @@ object BadgesController {
 
     @JvmOverloads
     fun getBadge(obj: TLObject? = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): BadgeDTO? =
-        if (obj is TLRPC.User) LastGramSupporters.badge(obj.id) else null
+        if (obj is TLRPC.User) LastGramSupporters.inlineBadge(obj) else null
 
     @JvmOverloads
     fun hasBadge(obj: TLObject = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): Boolean = false

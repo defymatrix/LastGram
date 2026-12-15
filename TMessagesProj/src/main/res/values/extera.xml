@@ -1485,4 +1485,5 @@
     <string name="LastGramFoundingSupporter">LastGram founding supporter</string>
     <string name="LastGramContributor">LastGram contributor</string>
     <string name="LastGramDeveloper">LastGram developer</string>
+    <string name="LastGramCommunityRole">LastGram community role</string>
 </resources>

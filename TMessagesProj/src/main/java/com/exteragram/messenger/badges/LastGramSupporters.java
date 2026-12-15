@@ -10,7 +10,8 @@ import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
-import org.telegram.messenger.Utilities;
+import org.telegram.messenger.DialogObject;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 
@@ -20,6 +21,9 @@ import java.io.InputStream;
 import java.net.URL;
 import java.security.PublicKey;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import javax.net.ssl.HttpsURLConnection;
 
 /** Local signed cache plus explicit refresh. Never sends Telegram account identifiers. */
@@ -28,8 +32,14 @@ public final class LastGramSupporters {
     private static final String REGISTRY_URL =
             "https://raw.githubusercontent.com/defymatrix/LastGram/main/supporters/registry.bin";
     private static final AtomicBoolean requested = new AtomicBoolean();
+    private static final AtomicBoolean refreshing = new AtomicBoolean();
+    // Do not block Telegram's global work queue with a network request. The thread
+    // starts only when needed, processes cache reads and refreshes serially, and expires.
+    private static final ThreadPoolExecutor worker = new ThreadPoolExecutor(
+            0, 1, 10, TimeUnit.SECONDS, new LinkedBlockingQueue<>(),
+            runnable -> new Thread(runnable, "LastGramSupporters"));
     private static volatile SupporterManifest manifest;
-    // These fields are accessed only on Utilities.globalQueue.
+    // These fields are accessed only on worker.
     private static PublicKey key;
     private static byte[] envelope;
     private static boolean initialized;
@@ -65,13 +75,26 @@ public final class LastGramSupporters {
 
     public static void loadCached() {
         if (!requested.compareAndSet(false, true)) return;
-        Utilities.globalQueue.postRunnable(() -> {
+        worker.execute(() -> {
             initCache();
             if (manifest != null && manifest.isCurrent(now())) notifyChanged();
         });
     }
 
-    public static BadgeDTO badge(long userId) {
+    public static BadgeDTO profileBadge(TLRPC.User user) {
+        if (user == null || user.min || user.deleted || user.bot || user.scam || user.fake) return null;
+        return badge(user.id);
+    }
+
+    public static BadgeDTO inlineBadge(TLRPC.User user) {
+        // The inherited renderer shares the Telegram status slots. Never let a
+        // LastGram cosmetic icon displace verification, premium or emoji status.
+        if (user == null || user.verified || user.premium || user.bot_verification_icon != 0
+                || DialogObject.getEmojiStatusDocumentId(user.emoji_status) != 0) return null;
+        return profileBadge(user);
+    }
+
+    private static BadgeDTO badge(long userId) {
         // No network request or disk I/O on a profile-rendering path.
         SupporterManifest current = manifest;
         SupporterManifest.Entry entry = current == null ? null : current.get(userId, now());
@@ -99,7 +122,8 @@ public final class LastGramSupporters {
     }
 
     private static void refresh(BaseFragment fragment) {
-        Utilities.globalQueue.postRunnable(() -> {
+        if (!refreshing.compareAndSet(false, true)) return;
+        worker.execute(() -> {
             initCache();
             int result = R.string.LastGramSupportersUnavailable;
             if (key != null) {
@@ -140,6 +164,7 @@ public final class LastGramSupporters {
                     if (connection != null) connection.disconnect();
                 }
             }
+            refreshing.set(false);
             final int message = result;
             AndroidUtilities.runOnUIThread(() -> {
                 if (fragment.getParentActivity() == null) return;

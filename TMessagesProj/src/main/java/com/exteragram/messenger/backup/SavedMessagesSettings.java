@@ -109,6 +109,7 @@ public final class SavedMessagesSettings {
                     path, path, null, LocaleController.getString(R.string.LastGramSnapshotCaption),
                     "application/octet-stream", owner, null, null, null, null, null,
                     false, 0, null, null, false);
+            file = null; // Sending owns the cache file now; do not delete it if navigation fails.
             // The normal Telegram send UI displays pending/failed delivery; do not claim upload success here.
             openSavedMessages(fragment, account, owner);
         } catch (Exception e) {
