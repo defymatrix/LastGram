@@ -180,7 +180,7 @@ public final class SavedMessagesSettings {
         try {
             JsonObject root = read(file);
             Map<Integer, Integer> matched = matchingRoles(root, account, owner);
-            int changes = PreferencesUtils.getInstance().getDiff(root.getAsJsonObject("settings"));
+            int changes = PreferencesUtils.getInstance().countCloudChanges(root.getAsJsonObject("settings"));
             fragment.showDialog(new AlertDialog.Builder(fragment.getParentActivity())
                     .setTitle(LocaleController.getString(R.string.LastGramRestoreSnapshot))
                     .setMessage(LocaleController.formatString(R.string.LastGramRestoreSnapshotInfo, changes, matched.size()))

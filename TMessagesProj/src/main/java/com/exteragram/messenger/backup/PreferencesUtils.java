@@ -585,9 +585,33 @@ public class PreferencesUtils {
         return true;
     }
 
+    int countCloudChanges(JsonObject settings) {
+        if (!isCloudSettings(settings)) throw new IllegalArgumentException("Invalid cloud settings");
+        JsonObject current = getCloudSettings();
+        int count = 0;
+        for (String config : new String[]{ExteraConfig.CONFIG_NAME, MAIN_CONFIG}) {
+            JsonObject old = current.getAsJsonObject(config);
+            for (Map.Entry<String, JsonElement> entry : settings.getAsJsonObject(config).entrySet()) {
+                if (!entry.getValue().equals(old.get(entry.getKey()))) count++;
+            }
+        }
+        return count;
+    }
+
     void applyCloudSettings(JsonObject settings, Activity activity, INavigationLayout parentLayout) {
         if (!isCloudSettings(settings)) throw new IllegalArgumentException("Invalid cloud settings");
-        applySettings(settings, activity, parentLayout);
+        importConfig(settings, ExteraConfig.CONFIG_NAME);
+        importConfig(settings, MAIN_CONFIG);
+        ExteraConfig.reloadConfig();
+        SharedConfig.reloadConfig();
+        LocaleController.getInstance().recreateFormatters();
+        Theme.reloadAllResources(activity);
+        parentLayout.rebuildFragments(0);
+        NotificationCenter center = AccountInstance.getInstance(UserConfig.selectedAccount).getNotificationCenter();
+        center.postNotificationName(NotificationCenter.reloadInterface);
+        center.postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_CHAT);
+        center.postNotificationName(NotificationCenter.mainUserInfoChanged);
+        center.postNotificationName(NotificationCenter.dialogFiltersUpdated);
     }
 
     private JsonObject toJsonObject(String config, Map<String, ?> map) {
