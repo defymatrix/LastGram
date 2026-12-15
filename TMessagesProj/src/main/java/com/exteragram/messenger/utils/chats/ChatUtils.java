@@ -70,6 +70,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ChatUtils {
 
@@ -517,22 +518,46 @@ public class ChatUtils {
     }
 
     public Runnable searchUserById(Long userId, Utilities.Callback<TLRPC.User> callback, Utilities.Callback<Runnable> setCancelRequest) {
-        if (userId == 0) {
+        if (userId == null || userId <= 0) {
+            AndroidUtilities.runOnUIThread(() -> callback.run(null));
             return null;
         }
         TLRPC.User user = getMessagesController().getUser(userId);
         if (user != null) {
             callback.run(user);
             return null;
-        } else {
-            return searchUser(userId, true, true, user1 -> {
-                if (user1 != null && user1.access_hash != 0) {
-                    callback.run(user1);
-                } else {
-                    callback.run(null);
-                }
-            }, setCancelRequest);
         }
+
+        // Use only this account's existing Telegram peer database, never an external bot.
+        final long accountUserId = getUserConfig().getClientUserId();
+        if (accountUserId == 0) {
+            AndroidUtilities.runOnUIThread(() -> callback.run(null));
+            return null;
+        }
+        final AtomicBoolean cancelled = new AtomicBoolean();
+        Runnable cancel = () -> cancelled.set(true);
+        if (setCancelRequest != null) {
+            setCancelRequest.run(cancel);
+        }
+        getMessageStorage().getStorageQueue().postRunnable(() -> {
+            if (cancelled.get() || getUserConfig().getClientUserId() != accountUserId) {
+                return;
+            }
+            TLRPC.User stored = getMessageStorage().getUser(userId);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (cancelled.get() || getUserConfig().getClientUserId() != accountUserId) {
+                    return;
+                }
+                TLRPC.User current = getMessagesController().getUser(userId);
+                if (current == null && stored != null && !stored.min
+                        && (stored.access_hash != 0 || stored.id == accountUserId)) {
+                    getMessagesController().putUser(stored, true);
+                    current = getMessagesController().getUser(userId);
+                }
+                callback.run(current);
+            });
+        });
+        return cancel;
     }
 
     public void refreshStickerSet(TLRPC.StickerSet set, Utilities.Callback<TLRPC.TL_messages_stickerSet> callback) {
@@ -607,16 +632,6 @@ public class ChatUtils {
         }
     }
 
-    // Unknown numeric peers are not sent to third-party lookup bots.
-    private Runnable searchUser(long userId, boolean searchUser, boolean cache, Utilities.Callback<TLRPC.User> callback) {
-        return searchUser(userId, searchUser, cache, callback, null);
-    }
-
-    private Runnable searchUser(long userId, boolean searchUser, boolean cache, Utilities.Callback<TLRPC.User> callback, Utilities.Callback<Runnable> setCancelRequest) {
-        AndroidUtilities.runOnUIThread(() -> callback.run(null));
-        return null;
-    }
-
     public Runnable resolveUser(String username, long userId, Utilities.Callback<TLRPC.User> callback) {
         return getMessagesController().getUserNameResolver().resolve(username, (peerId) -> {
             if (peerId != null && peerId > 0 && peerId == userId) {
@@ -628,7 +643,7 @@ public class ChatUtils {
     }
 
     public void searchChatById(long shortId, Utilities.Callback<TLRPC.Chat> callback) {
-        if (shortId == 0) {
+        if (shortId <= 0) {
             callback.run(null);
             return;
         }
@@ -637,18 +652,30 @@ public class ChatUtils {
             callback.run(chat);
             return;
         }
-        long botQueryId;
-        try {
-            botQueryId = Long.parseLong("-100" + shortId);
-        } catch (NumberFormatException e) {
-            callback.run(null);
+
+        final long accountUserId = getUserConfig().getClientUserId();
+        if (accountUserId == 0) {
+            AndroidUtilities.runOnUIThread(() -> callback.run(null));
             return;
         }
-        searchChat(botQueryId, true, true, callback);
-    }
-
-    private void searchChat(long chatId, boolean search, boolean cache, Utilities.Callback<TLRPC.Chat> callback) {
-        AndroidUtilities.runOnUIThread(() -> callback.run(null));
+        getMessageStorage().getStorageQueue().postRunnable(() -> {
+            if (getUserConfig().getClientUserId() != accountUserId) {
+                return;
+            }
+            TLRPC.Chat stored = getMessageStorage().getChat(shortId);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (getUserConfig().getClientUserId() != accountUserId) {
+                    return;
+                }
+                TLRPC.Chat current = getMessagesController().getChat(shortId);
+                if (current == null && stored != null && !stored.min
+                        && (!ChatObject.isChannel(stored) || stored.access_hash != 0)) {
+                    getMessagesController().putChat(stored, true);
+                    current = getMessagesController().getChat(shortId);
+                }
+                callback.run(current);
+            });
+        });
     }
 
     public MessagesController getMessagesController() {
