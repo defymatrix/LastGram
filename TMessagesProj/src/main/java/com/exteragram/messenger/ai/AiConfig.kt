@@ -159,7 +159,7 @@ fun getServices(): ArrayList<Service> {
         }
         services
     } catch (e: Exception) {
-        FileLog.e(e)
+        FileLog.e("Could not read AI configuration: " + e.javaClass.simpleName)
         arrayListOf()
     }
 }
@@ -178,7 +178,7 @@ fun getRoles(): ArrayList<Role> {
         val type = object : TypeToken<ArrayList<Role>>() {}.type
         GSON.fromJson(json, type) ?: arrayListOf()
     } catch (e: Exception) {
-        FileLog.e(e)
+        FileLog.e("Could not read AI configuration: " + e.javaClass.simpleName)
         arrayListOf()
     }
 }
@@ -197,7 +197,7 @@ fun getConversationHistory(): ArrayList<Message> {
         val type = object : TypeToken<ArrayList<Message>>() {}.type
         GSON.fromJson(json, type) ?: arrayListOf()
     } catch (e: Exception) {
-        FileLog.e(e)
+        FileLog.e("Could not read AI configuration: " + e.javaClass.simpleName)
         arrayListOf()
     }
 }

@@ -280,7 +280,7 @@ public class PreferencesUtils {
             Integer number = getExactInteger(element);
             return number != null && isExpectedInteger(key, number);
         } catch (Exception e) {
-            FileLog.e(e);
+            FileLog.e("Invalid settings value: " + e.getClass().getSimpleName());
             return false;
         }
     }
@@ -680,7 +680,11 @@ public class PreferencesUtils {
                 } else if (item.clazz.equals(Float.class)) {
                     editor.putFloat(key, value.getAsFloat());
                 } else if (item.clazz.equals(String.class)) {
-                    editor.putString(key, value.getAsString());
+                    if (CustomPillStore.CONFIG_NAME.equals(configType) && CustomPillStore.KEY_PILLS.equals(key)) {
+                        CustomPillStore.prepareImportedDefinitions(editor, value.getAsString());
+                    } else {
+                        editor.putString(key, value.getAsString());
+                    }
                 } else if (item.clazz.equals(Set.class)) {
                     HashSet<String> values = new HashSet<>();
                     for (JsonElement entry : value.getAsJsonArray()) {
@@ -722,7 +726,7 @@ public class PreferencesUtils {
                 return gson.fromJson(data, JsonObject.class);
             }
         } catch (Exception e) {
-            FileLog.e(e);
+            FileLog.e("Could not read settings backup: " + e.getClass().getSimpleName());
         }
         return null;
     }

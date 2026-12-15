@@ -91,7 +91,7 @@ public final class CustomPillStore {
                 }
             }
         } catch (Exception e) {
-            FileLog.e(e);
+            FileLog.e("Could not read widget definitions");
         }
         return list;
     }
@@ -279,6 +279,42 @@ public final class CustomPillStore {
         getPreferences().edit().putString(KEY_PILLS, array.toString()).apply();
     }
 
+    /**
+     * Settings imports may replace definitions but must not attach an existing
+     * local secret to a different request. Persist the new definitions and
+     * retained credentials through the same SharedPreferences editor.
+     */
+    public static void prepareImportedDefinitions(SharedPreferences.Editor editor, String incoming) {
+        synchronized (sync) {
+            SharedPreferences prefs = getPreferences();
+            Map<Integer, String> previous = new HashMap<>();
+            Map<Integer, String> next = new HashMap<>();
+            for (CustomPillSpec spec : parseList(prefs.getString(KEY_PILLS, null))) {
+                if (spec.http) previous.put(spec.id, requestSignature(spec));
+            }
+            for (CustomPillSpec spec : parseList(incoming)) {
+                if (spec.http) next.put(spec.id, requestSignature(spec));
+            }
+            JsonObject retained = new JsonObject();
+            String stored = prefs.getString(KEY_SECRETS, null);
+            if (!TextUtils.isEmpty(stored)) {
+                try {
+                    JsonObject old = JsonParser.parseString(stored).getAsJsonObject();
+                    for (int id : WidgetSecretBinding.retainedIds(previous, next)) {
+                        String key = Integer.toString(id);
+                        JsonElement value = old.get(key);
+                        if (value != null && value.isJsonObject()) retained.add(key, value);
+                    }
+                } catch (Exception e) {
+                    // Corrupt local credentials must not be attached to new requests.
+                    FileLog.e("Could not read local widget credentials");
+                }
+            }
+            editor.putString(KEY_PILLS, incoming);
+            editor.putString(KEY_SECRETS, retained.toString());
+        }
+    }
+
     public static void reload() {
         List<CustomPillSpec> old = getAll();
         synchronized (sync) {
@@ -323,7 +359,7 @@ public final class CustomPillStore {
                     secrets.put(Integer.parseInt(entry.getKey()), values);
                 }
             } catch (Exception e) {
-                FileLog.e(e);
+                FileLog.e("Could not read local widget credentials");
             }
         }
     }

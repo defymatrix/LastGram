@@ -13,6 +13,8 @@ Base: 13.2.9 candidate df4373bb8b34d42f82a8ba17550b172aec67b33f. No blanket perm
 
 - AI REST and user-defined custom widgets now reject cross-origin redirect responses before OkHttp follows them. Same scheme, host, effective port and URL user-info are required; same-origin path redirects remain supported. No shared client, Telegram networking, browser or other feature is changed. This prevents replay of prompts, headers, request bodies or location-bearing widget requests to a different origin. Users with redirecting endpoints must configure the final URL directly. Explicit HTTP endpoints remain supported as before; this is not a blanket TLS policy. Focused pure-Java origin tests are not a live OkHttp integration test.
 
+- Settings backup imports previously replaced custom widget definitions while keeping the local secret map keyed only by ID. Import now retains credentials only for unchanged HTTP request signatures (including URL, method, headers, body and declared secret names) on the same ID, and writes definitions and retained credentials in the same preference transaction. Changed or removed requests cannot inherit old secrets; users must re-enter credentials for changed requests. No credentials are added to backups. Ordinary unchanged restore retains them. The existing explicit widget editor and separate import flow are unchanged. Also suppress raw parsing errors for AI configuration, widget definitions/secrets and backup values.
+
 ## Retain / investigate before changing
 
 | Area | Evidence and decision |
