@@ -1,4 +1,6 @@
-# Runtime work reduction — 13.2.5 candidate
+# Runtime work reduction — 13.2.5 candidate (historical)
+
+**Reverted for the 13.2.10 stable baseline.** Upstream proxy polling, isolated widget prewarming and preference-gated adblock preload are restored. These changes had no measured benefit that justified maintaining a divergent runtime path. See STABLE_BASELINE.md.
 
 Base: 13.2.4 independence preview, a27febbe6f301a30fb14ec4aaaab1cd8b7afd331.
 

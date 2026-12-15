@@ -60,9 +60,9 @@ For the 13.2.2 to 13.2.3 transition, the existing universal APK has version code
 - Keep the last verified release available as the rollback baseline until the replacement build is installed and smoke-tested.
 - Review the final diff for unrelated changes, accidental credentials, generated files, and stale documentation before merging.
 
-## Current static-review queue
+## Historical static-review queue (not current scope)
 
-These are review items, not instructions to remove features blindly:
+These were earlier review items, not an active work queue. Follow [STABLE_BASELINE.md](STABLE_BASELINE.md): only investigate a specific upstream-service independence problem, observed regression or explicitly approved requirement. Preserve upstream defaults otherwise:
 
 - The app manifest enables cleartext traffic, large-heap mode, audio playback capture, legacy external-storage compatibility, and Android backup. Each needs a feature-level justification and a compatibility review before changing it.
 - The manifest declares sensitive permissions and multiple exported Android components. Trace each permission and component to its owner, intent filters, access control, and runtime use before altering it.

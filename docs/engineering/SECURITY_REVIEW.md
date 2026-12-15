@@ -1,4 +1,6 @@
-# LastGram privacy and security review (13.2.10)
+# LastGram privacy and security review (13.2.10; historical)
+
+**Superseded in part by [STABLE_BASELINE.md](STABLE_BASELINE.md).** The maintainer narrowed the objective to service independence and stable upstream behaviour. SMS receiver and four exported-service restrictions, cross-origin redirect blocking, and experimental performance changes have been reverted. The findings below record the earlier experiment, not the final runtime configuration. Retained: service independence, safe log output, request identity, exact provider routing, narrow widget-import credential binding, UI text and release verification.
 
 Base: 13.2.9 candidate df4373bb8b34d42f82a8ba17550b172aec67b33f. No blanket permission removals, dependency churn, performance tuning, or backend change.
 
