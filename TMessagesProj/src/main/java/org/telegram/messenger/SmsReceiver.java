@@ -37,7 +37,10 @@ public class SmsReceiver extends BroadcastReceiver {
                     return;
                 }
                 Bundle bundle = intent.getExtras();
-                message = (String) bundle.get(SmsRetriever.EXTRA_SMS_MESSAGE);
+                if (bundle == null) {
+                    return;
+                }
+                message = bundle.getString(SmsRetriever.EXTRA_SMS_MESSAGE);
             }
             if (TextUtils.isEmpty(message)) {
                 return;
