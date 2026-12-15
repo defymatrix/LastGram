@@ -24,7 +24,6 @@ import com.exteragram.messenger.ai.data.Role;
 import com.exteragram.messenger.ai.data.Service;
 import com.exteragram.messenger.ai.network.ProxyDns;
 import com.exteragram.messenger.utils.network.ExteraHttpClient;
-import com.exteragram.messenger.utils.network.SameOriginRedirectInterceptor;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -76,7 +75,6 @@ public class RestBackend implements Backend {
     public RestBackend() {
         this.httpClient = ExteraHttpClient.INSTANCE.getClient().newBuilder()
                 .dns(ProxyDns.INSTANCE)
-                .addNetworkInterceptor(new SameOriginRedirectInterceptor())
                 .connectTimeout(1, TimeUnit.MINUTES)
                 .readTimeout(5, TimeUnit.MINUTES)
                 .build();
