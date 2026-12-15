@@ -159,7 +159,7 @@ public final class SavedMessagesSettings {
             openSavedMessages(fragment, account, owner);
         } catch (Exception e) {
             if (file != null) file.delete();
-            FileLog.e(e);
+            FileLog.e("Settings snapshot failed: " + e.getClass().getSimpleName());
             error(fragment, R.string.LastGramSyncInvalid);
         }
     }
@@ -238,14 +238,14 @@ public final class SavedMessagesSettings {
                             PreferencesUtils.getInstance().applyCloudSettings(root.getAsJsonObject("settings"),
                                     fragment.getParentActivity(), fragment.getParentLayout());
                         } catch (Exception e) {
-                            FileLog.e(e);
+                            FileLog.e("Settings snapshot failed: " + e.getClass().getSimpleName());
                             error(fragment, R.string.LastGramSyncInvalid);
                         }
                     })
                     .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
                     .create());
         } catch (Exception e) {
-            FileLog.e(e);
+            FileLog.e("Settings snapshot failed: " + e.getClass().getSimpleName());
             error(fragment, R.string.LastGramSyncInvalid);
         }
     }
