@@ -665,7 +665,9 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             c.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite));
             Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
             paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
-            c.drawCircle(bm.getWidth() / 2f, bm.getHeight() / 2f, size / 2f, paint);
+            // Preserve the complete square LastGram artwork instead of cropping it to a circle.
+            float left = (bm.getWidth() - size) / 2f;
+            c.drawRect(left, 0, left + size, size, paint);
             return bm;
         };
 
@@ -769,7 +771,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 return false;
             }
 
-            GLES20.glGenTextures(23, textures, 0);
+            GLES20.glGenTextures(textures.length, textures, 0);
             loadTexture(R.drawable.intro_fast_arrow_shadow, 0);
             loadTexture(R.drawable.intro_fast_arrow, 1);
             loadTexture(R.drawable.intro_fast_body, 2);
@@ -791,22 +793,16 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             loadTexture(R.drawable.intro_powerful_star, 18);
             loadTexture(R.drawable.intro_private_door, 19);
             loadTexture(R.drawable.intro_private_screw, 20);
+            // The approved artwork is a single composition. Keep the renderer's
+            // background fade, but leave its separate paper-plane layer transparent.
+            loadTexture(v -> Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888), 21);
             loadTexture(v -> {
-                Drawable mark = ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.ic_lastgram_mark);
+                Drawable artwork = ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.lastgram_icon_pink);
                 int size = AndroidUtilities.dp(ICON_HEIGHT_DP);
                 Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-                mark.setBounds(0, 0, size, size);
-                mark.draw(new Canvas(bitmap));
+                artwork.setBounds(0, 0, size, size);
+                artwork.draw(new Canvas(bitmap));
                 return bitmap;
-            }, 21);
-            loadTexture(v -> {
-                Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                paint.setColor(ContextCompat.getColor(ApplicationLoader.applicationContext, R.color.ic_background));
-                int size = AndroidUtilities.dp(ICON_HEIGHT_DP);
-                Bitmap bm = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-                Canvas c = new Canvas(bm);
-                c.drawCircle(size / 2f, size / 2f, size / 2f, paint);
-                return bm;
             }, 22);
             loadTexture(telegramMaskProvider, 23);
 
