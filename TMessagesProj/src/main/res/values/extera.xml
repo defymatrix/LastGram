@@ -14,6 +14,7 @@
 <resources>
     <string name="exteraAppName" translatable="false">LastGram</string>
     <string name="Preferences">LastGram Preferences</string>
+    <string name="LastGramPremiumLimitsDescription">Up to %1$d channels, %2$d folders, %3$d pins, %4$d public links and more.</string>
 
     <!-- Main Menu -->
     <string name="Links">Links</string>

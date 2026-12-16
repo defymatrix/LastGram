@@ -41,7 +41,6 @@ import org.telegram.ui.Components.AvatarDrawable
 import org.telegram.ui.Components.BackupImageView
 import org.telegram.ui.Components.ItemOptions
 import org.telegram.ui.Components.LayoutHelper
-import org.telegram.ui.Components.Premium.LimitReachedBottomSheet
 import org.telegram.ui.LaunchActivity
 import org.telegram.ui.LoginActivity
 import java.util.function.Consumer
@@ -75,20 +74,12 @@ object AccountsUiHelper {
 
     @JvmStatic
     fun freeSlotWithinLimit(): Int? {
-        var freeAccounts = 0
-        var availableAccount: Int? = null
         for (account in UserConfig.MAX_ACCOUNT_COUNT - 1 downTo 0) {
             if (!UserConfig.getInstance(account).isClientActivated) {
-                freeAccounts++
-                if (availableAccount == null) {
-                    availableAccount = account
-                }
+                return account
             }
         }
-        if (!UserConfig.hasPremiumOnAccounts()) {
-            freeAccounts -= UserConfig.MAX_ACCOUNT_COUNT - UserConfig.MAX_ACCOUNT_DEFAULT_COUNT
-        }
-        return if (freeAccounts > 0) availableAccount else null
+        return null
     }
 
     @JvmStatic
@@ -102,15 +93,7 @@ object AccountsUiHelper {
             } else {
                 LaunchActivity.instance?.presentFragment(LoginActivity(slot))
             }
-            return
         }
-        if (UserConfig.hasPremiumOnAccounts()) {
-            return
-        }
-        val context = target?.context ?: return
-        target.showDialog(
-            LimitReachedBottomSheet(target, context, LimitReachedBottomSheet.TYPE_ACCOUNTS, target.currentAccount, null)
-        )
     }
 
     @JvmStatic
