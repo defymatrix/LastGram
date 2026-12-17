@@ -26,10 +26,8 @@ import com.exteragram.messenger.useSystemIconShape
 import com.exteragram.messenger.utils.addIf
 import com.exteragram.messenger.utils.system.VibratorUtils
 import org.telegram.messenger.AndroidUtilities
-import org.telegram.messenger.BuildVars
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.R
-import org.telegram.messenger.browser.Browser
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
@@ -76,7 +74,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         if (item.id <= 0 || item.id > PreferenceItem.entries.size) return
         when (PreferenceItem.entries[item.id - 1]) {
-            PreferenceItem.HEADER_CELL -> Browser.openUrl(parentActivity, BuildVars.RELEASES_URL)
+            PreferenceItem.HEADER_CELL -> com.exteragram.messenger.updater.LastGramUpdater.check(parentActivity, true)
             PreferenceItem.GENERAL_CATEGORY -> presentFragment(GeneralPreferencesActivity())
             PreferenceItem.APPEARANCE_CATEGORY -> presentFragment(AppearancePreferencesActivity())
             PreferenceItem.CHATS_CATEGORY -> presentFragment(ChatsPreferencesActivity())

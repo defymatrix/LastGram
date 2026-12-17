@@ -14,6 +14,23 @@
 <resources>
     <string name="exteraAppName" translatable="false">LastGram</string>
     <string name="Preferences">LastGram Preferences</string>
+    <string name="LastGramCheckUpdates">Check for updates</string>
+    <string name="LastGramUpdateChecking">Checking for updates…</string>
+    <string name="LastGramUpdateCurrent">You’re up to date.</string>
+    <string name="LastGramUpdateCheckFailed">Could not check for updates. Try again later.</string>
+    <string name="LastGramUpdateAvailable">Update available</string>
+    <string name="LastGramUpdateDetails">LastGram %1$s · %2$s</string>
+    <string name="LastGramUpdateLater">Remind me later</string>
+    <string name="LastGramUpdateDownload">Download update</string>
+    <string name="LastGramUpdateDownloading">Downloading update</string>
+    <string name="LastGramUpdateDownloadFailed">Could not download or verify the update. Try again.</string>
+    <string name="LastGramUpdateReady">Ready to install</string>
+    <string name="LastGramUpdateInstallDetails">LastGram %1$s is ready to install.</string>
+    <string name="LastGramUpdateInstall">Install update</string>
+    <string name="LastGramUpdatePermissionTitle">Allow app updates</string>
+    <string name="LastGramUpdatePermissionInfo">Allow installation from LastGram in Android settings, then check for updates again.</string>
+    <string name="LastGramUpdateSettings">Settings</string>
+    <string name="LastGramUpdateInstallFailed">Could not open the installer.</string>
     <string name="LastGramPremiumLimitsDescription">Up to %1$d channels, %2$d folders, %3$d pins, %4$d public links and more.</string>
 
     <!-- Main Menu -->

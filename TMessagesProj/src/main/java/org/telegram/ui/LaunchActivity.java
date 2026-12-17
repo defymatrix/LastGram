@@ -6320,9 +6320,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     }
 
     public void checkAppUpdate(boolean force, Browser.Progress progress) {
-        if (force) {
-            Browser.openUrl(this, BuildVars.RELEASES_URL);
-        }
+        com.exteragram.messenger.updater.LastGramUpdater.check(this, force);
         if (progress != null) {
             progress.end();
         }
@@ -7440,6 +7438,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         //if (refreshRateController != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
         //    refreshRateController.start();
         //}
+
+        // Check once per day in the foreground, independently of Telegram accounts.
+        AndroidUtilities.runOnUIThread(() -> com.exteragram.messenger.updater.LastGramUpdater.check(this, false), 1500);
 
         // Fix status bar color
         AndroidUtilities.runOnUIThread(() -> {

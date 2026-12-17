@@ -52,7 +52,8 @@ class OtherPreferencesActivity : BasePreferencesActivity() {
         DELETE_ACCOUNT,
         CLOUD_SETTINGS,
         SUPPORTERS,
-        LICENSES;
+        LICENSES,
+        CHECK_UPDATES;
 
         val id: Int = ordinal + 1
     }
@@ -70,6 +71,7 @@ class OtherPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader(getString(R.string.LastGramSupporters)))
         items.add(uButton(OtherItem.SUPPORTERS, getString(R.string.LastGramSupporters), R.drawable.msg_fave, linkAlias = "lastgramSupporters"))
         items.add(UItem.asShadow())
+        items.add(uButton(OtherItem.CHECK_UPDATES, getString(R.string.LastGramCheckUpdates), R.drawable.menu_download_off_24, linkAlias = "checkUpdates"))
         items.add(uButton(OtherItem.LICENSES, getString(R.string.LastGramOpenSourceNotices), R.drawable.pillstack_github, showDivider = false))
         items.add(UItem.asShadow())
     }
@@ -80,6 +82,7 @@ class OtherPreferencesActivity : BasePreferencesActivity() {
             OtherItem.CRASHLYTICS, OtherItem.ANALYTICS -> Unit
             OtherItem.EXPORT_DATA -> ExportActivity.open(this)
             OtherItem.EXPORT_SETTINGS -> PreferencesUtils.getInstance().exportSettings(this)
+            OtherItem.CHECK_UPDATES -> com.exteragram.messenger.updater.LastGramUpdater.check(parentActivity, true)
             OtherItem.CLOUD_SETTINGS -> SavedMessagesSettings.show(this)
             OtherItem.SUPPORTERS -> LastGramSupporters.show(this)
             OtherItem.LICENSES -> showDialog(AlertDialog.Builder(parentActivity)
