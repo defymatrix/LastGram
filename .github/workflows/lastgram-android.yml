@@ -1,13 +1,6 @@
 name: LastGram Android
 
 on:
-  push:
-    branches:
-      - main
-      - "bootstrap/**"
-      - "work/lastgram-rebrand"
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       publish_release:
@@ -16,7 +9,7 @@ on:
         default: false
         type: boolean
       release_tag:
-        description: "Release tag, for example v13.2.3"
+        description: "Release tag, for example 13.2.17"
         required: false
         type: string
       prerelease:
@@ -29,8 +22,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: lastgram-android-${{ github.ref }}
-  cancel-in-progress: true
+  group: lastgram-android
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -96,6 +89,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      - name: Test release update policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/update-policy"
+          javac -d "$RUNNER_TEMP/update-policy" \
+            TMessagesProj/src/main/java/com/exteragram/messenger/updater/ReleaseUpdatePolicy.java \
+            Tools/tests/ReleaseUpdatePolicyTest.java
+          java -cp "$RUNNER_TEMP/update-policy" com.exteragram.messenger.updater.ReleaseUpdatePolicyTest
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4.0.4
@@ -317,41 +320,60 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publish APK to GitHub Releases
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true
+      - name: Publish verified APKs and promote stable release
+        if: inputs.publish_release == true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            tag="$GITHUB_REF_NAME"
-          else
-            tag="$RELEASE_TAG_INPUT"
-          fi
-          if [[ -z "$tag" ]]; then
-            echo "Release tag is empty." >&2
-            exit 1
-          fi
-
+          tag="$RELEASE_TAG_INPUT"
+          version="$(sed -n 's/^APP_VERSION_NAME=//p' gradle.properties | head -n 1)"
           title="LastGram $tag"
-          prerelease_flag=""
-          if [[ "$GITHUB_REF" != refs/tags/* && "$PRERELEASE_INPUT" == "true" ]]; then
-            prerelease_flag="--prerelease"
-          elif [[ "$tag" =~ (alpha|beta|rc) ]]; then
-            prerelease_flag="--prerelease"
-          fi
-
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release already exists. Use a new tag; published APKs are immutable." >&2
             exit 1
-          else
-            if [[ -n "$prerelease_flag" ]]; then
-              gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt \
-                --title "$title" --generate-notes --target "$GITHUB_SHA" --prerelease
-            else
-              gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt \
-                --title "$title" --generate-notes --target "$GITHUB_SHA"
+          fi
+          notes=(--generate-notes)
+          if [[ -f "docs/releases/$version.md" ]]; then
+            notes=(--notes-file "docs/releases/$version.md")
+          fi
+          if [[ "$PRERELEASE_INPUT" == "true" ]]; then
+            gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt \
+              --title "$title" "${notes[@]}" --target "$GITHUB_SHA" --prerelease
+            exit 0
+          fi
+
+          # A stable release must have a numeric version tag and come from the
+          # default LastGram branch or a release candidate. Never force-push.
+          [[ "$tag" == "$version" || "$tag" == "v$version" ]]
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$GITHUB_REF" == "refs/heads/lastgram" || "$GITHUB_REF" == refs/heads/release/* ]]
+          stable="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/lastgram" --jq '.object.sha')"
+          behind="$(gh api "repos/$GITHUB_REPOSITORY/compare/$stable...$GITHUB_SHA" --jq '.behind_by')"
+          [[ "$behind" == "0" ]]
+          gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt \
+            --title "LastGram $version" "${notes[@]}" --target "$GITHUB_SHA" --draft
+          # Verify all uploaded hashes against the just-built local files before publishing.
+          for file in dist/*.apk dist/SHA256SUMS.txt; do
+            name="$(basename "$file")"
+            expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            actual="$(gh release view "$tag" --json assets --jq ".assets[] | select(.name == \"$name\") | .digest")"
+            [[ "$actual" == "$expected" ]]
+          done
+          current="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/lastgram" --jq '.object.sha')"
+          [[ "$current" == "$stable" ]]
+          if [[ "$stable" != "$GITHUB_SHA" ]]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/lastgram" \
+              -f sha="$GITHUB_SHA" -F force=false >/dev/null
+          fi
+          gh release edit "$tag" --draft=false --latest
+          published="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')"
+          [[ "$published" == "$tag" ]]
+          if [[ "$GITHUB_REF" == refs/heads/release/* ]]; then
+            candidate="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')"
+            if [[ "$candidate" == "$GITHUB_SHA" ]]; then
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$GITHUB_REF_NAME"
             fi
           fi
 

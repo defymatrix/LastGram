@@ -31,7 +31,9 @@ Required repository secrets:
 
 The Firebase service-account JSON is configured in Telegram's FCM credentials page. It is not required by the Android build and must not be embedded in the APK or committed to this repository.
 
-To publish a test or stable build, run **Actions → LastGram Android**, enable `publish_release`, and provide a release tag. Pushing a `v*` tag also publishes a release automatically.
+The `lastgram` branch is the default application branch; `main` is the untouched upstream reference. `supporters-registry` is the independently signed public registry. For a stable release, dispatch **Actions → LastGram Android** on `lastgram` or a `release/<version>` candidate, enable `publish_release`, set `prerelease` to false, and use the numeric application version as the tag. The workflow tests the updater policy, compiles and verifies both signed APKs, uploads a draft, verifies uploaded hashes, fast-forwards `lastgram` without force, publishes the stable release and removes the completed candidate branch. Preview releases use `prerelease: true` and never move the stable branch. Builds are manual to avoid duplicate CI runs.
+
+LastGram checks GitHub’s latest stable release once per day in the foreground. Use **LastGram Preferences → Other → Check for updates** to check manually. Downloads use the installed ARM architecture, verify SHA-256, package identity, signing certificate and upgrade-safe version code, then open Android’s installer. No account identifier, GitHub token, or additional service is required.
 
 ## Source and licensing
 

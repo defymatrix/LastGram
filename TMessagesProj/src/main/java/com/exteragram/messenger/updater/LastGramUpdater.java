@@ -50,6 +50,7 @@ public final class LastGramUpdater {
     private static final long DAY = 24L * 60 * 60 * 1000;
     private static final long HOUR = 60L * 60 * 1000;
     private static final AtomicBoolean busy = new AtomicBoolean();
+    private static boolean offerShowing;
     private static final String PREFS = "lastgram_updates";
 
     private LastGramUpdater() {}
@@ -66,7 +67,7 @@ public final class LastGramUpdater {
     }
 
     public static void check(Activity activity, boolean manual) {
-        if (!active(activity) || BuildVars.DEBUG_VERSION || BuildVars.PM_BUILD) return;
+        if (!active(activity) || offerShowing || BuildVars.DEBUG_VERSION || BuildVars.PM_BUILD) return;
         Context app = activity.getApplicationContext();
         SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long now = System.currentTimeMillis();
@@ -185,7 +186,9 @@ public final class LastGramUpdater {
         String description = LocaleController.formatString(R.string.LastGramUpdateDetails, release.version,
                 AndroidUtilities.formatFileSize(release.size));
         if (!release.notes.isEmpty()) description += "\n\n" + release.notes;
+        offerShowing = true;
         new AlertDialog.Builder(activity)
+                .setOnDismissListener(d -> offerShowing = false)
                 .setTitle(s(R.string.LastGramUpdateAvailable))
                 .setMessage(description)
                 .setNegativeButton(s(R.string.LastGramUpdateLater), null)
@@ -219,7 +222,7 @@ public final class LastGramUpdater {
         new Thread(() -> {
             File dir = new File(app.getCacheDir(), "lastgram_updates");
             File apk = new File(dir, release.name);
-            File part = new File(dir, release.name + ".part");
+            File part = new File(dir, release.name + ".part.apk");
             boolean verified = false;
             try {
                 if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Update directory");
