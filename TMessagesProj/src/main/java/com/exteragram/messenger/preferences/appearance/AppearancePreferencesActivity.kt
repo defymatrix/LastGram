@@ -33,7 +33,6 @@ import com.exteragram.messenger.preferences.appearance.components.FilterTabsPrev
 import com.exteragram.messenger.preferences.utils.SettingsRegistry
 import com.exteragram.messenger.utils.addIf
 import com.exteragram.messenger.utils.folders.FolderCounters
-import com.exteragram.messenger.utils.network.RemoteUtils
 import com.exteragram.messenger.utils.text.LocaleUtils
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController
@@ -163,7 +162,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
     }
 
     override fun createView(context: Context): View {
-        avatarCornersPreviewCell = AvatarCornersPreviewCell(context, this, resourceProvider, RemoteUtils.getIntConfigValue(RemoteUtils.PREFERENCES_PREVIEW_STYLE, 0))
+        avatarCornersPreviewCell = AvatarCornersPreviewCell(context, this, resourceProvider)
         chatListPreviewCell = ChatListPreviewCell(context)
         filterTabsPreviewCell = FilterTabsPreviewCell(context)
         fabShapeCell = object : FabShapeCell(context) {

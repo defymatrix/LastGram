@@ -78,6 +78,8 @@ public class AvatarCornersPreviewCell extends FrameLayout implements CustomPrefe
     private LoadingDrawable loadingDrawable;
     private Paint mockPaint;
     private Paint brightMockPaint;
+    private Paint avatarPaint;
+    private Paint avatarLetterPaint;
 
     private static final long EXTERAGRAM_ID = 1571726392;
     private static final String EXTERAGRAM_USERNAME = "exteraGram";
@@ -134,7 +136,7 @@ public class AvatarCornersPreviewCell extends FrameLayout implements CustomPrefe
     }
 
     public AvatarCornersPreviewCell(Context context, BaseFragment fragment, Theme.ResourcesProvider resourcesProvider) {
-        this(context, fragment, resourcesProvider, 0);
+        this(context, fragment, resourcesProvider, Mode.MOCK.ordinal());
     }
 
     private void initRealMode(Context context, Theme.ResourcesProvider resourcesProvider, int currentAccount, MessagesController messagesController) {
@@ -181,6 +183,11 @@ public class AvatarCornersPreviewCell extends FrameLayout implements CustomPrefe
 
         brightMockPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         brightMockPaint.setColor(PreviewColors.getMockColor(true));
+
+        avatarPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        avatarLetterPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        avatarLetterPaint.setTextAlign(Paint.Align.CENTER);
+        avatarLetterPaint.setTextSize(dp(24));
     }
 
     @SuppressWarnings("deprecation")
@@ -218,13 +225,20 @@ public class AvatarCornersPreviewCell extends FrameLayout implements CustomPrefe
         online.addCircle(dotX, dotY, outerR, Path.Direction.CCW);
         canvas.clipPath(online, Region.Op.DIFFERENCE);
 
-        canvas.drawRoundRect(rect, ExteraConfig.getAvatarCorners(56), ExteraConfig.getAvatarCorners(56), brightMockPaint);
+        // A visible local sample avatar makes the selected radius clear in either theme.
+        avatarPaint.setColor(Theme.getColor(Theme.key_avatar_backgroundPink));
+        avatarLetterPaint.setColor(Theme.getColor(Theme.key_avatar_text));
+        canvas.drawRoundRect(rect, ExteraConfig.getAvatarCorners(56), ExteraConfig.getAvatarCorners(56), avatarPaint);
+        canvas.drawText("A", rect.centerX(), rect.centerY() - (avatarLetterPaint.ascent() + avatarLetterPaint.descent()) / 2f, avatarLetterPaint);
 
         canvas.restore();
 
         Theme.dialogs_onlineCirclePaint.setColor(Theme.getColor(Theme.key_chats_onlineCircle));
         canvas.drawCircle(dotX, dotY, innerR, Theme.dialogs_onlineCirclePaint);
 
+        // Resolve colors at draw time so previews also follow theme changes.
+        mockPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), .16f));
+        brightMockPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), .30f));
         float textRadius = dp(4);
 
         rect.set(

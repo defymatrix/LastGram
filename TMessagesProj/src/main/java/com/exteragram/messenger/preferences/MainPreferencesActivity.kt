@@ -43,10 +43,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         APPEARANCE_CATEGORY,
         CHATS_CATEGORY,
         PLUGINS_CATEGORY,
-        OTHER_CATEGORY,
-        RELEASES,
-        SOURCE_CODE,
-        REPORT_ISSUE;
+        OTHER_CATEGORY;
 
         val id: Int = ordinal + 1
     }
@@ -72,13 +69,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(PreferenceItem.APPEARANCE_CATEGORY, getString(R.string.Appearance), R.drawable.msg_theme, linkAlias = "appearance"))
         items.add(uButton(PreferenceItem.CHATS_CATEGORY, getString(R.string.SearchAllChatsShort), R.drawable.msg_discussion, linkAlias = "chats"))
         items.addIf(PluginsController.isPluginEngineSupported(), uButton(PreferenceItem.PLUGINS_CATEGORY, getString(R.string.Plugins), R.drawable.msg_plugins, linkAlias = "plugins"))
-        items.add(uButton(PreferenceItem.OTHER_CATEGORY, getString(R.string.LocalOther), R.drawable.msg_fave, linkAlias = "other"))
-        items.add(UItem.asShadow())
-
-        items.add(UItem.asHeader(getString(R.string.Links)))
-        items.add(uButton(PreferenceItem.RELEASES, getString(R.string.Releases), R.drawable.menu_download_off_24, "GitHub Releases", linkAlias = "releases"))
-        items.add(uButton(PreferenceItem.SOURCE_CODE, getString(R.string.SourceCode), R.drawable.pillstack_github, "GitHub", linkAlias = "sourceCode"))
-        items.add(uButton(PreferenceItem.REPORT_ISSUE, getString(R.string.ReportIssue), R.drawable.msg_report, "GitHub Issues", linkAlias = "reportIssue", showDivider = false))
+        items.add(uButton(PreferenceItem.OTHER_CATEGORY, getString(R.string.LocalOther), R.drawable.msg_fave, linkAlias = "other", showDivider = false))
         items.add(UItem.asShadow())
     }
 
@@ -91,9 +82,6 @@ class MainPreferencesActivity : BasePreferencesActivity() {
             PreferenceItem.CHATS_CATEGORY -> presentFragment(ChatsPreferencesActivity())
             PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())
             PreferenceItem.OTHER_CATEGORY -> presentFragment(OtherPreferencesActivity())
-            PreferenceItem.RELEASES -> Browser.openUrl(parentActivity, BuildVars.RELEASES_URL)
-            PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, BuildVars.GITHUB_APP_URL)
-            PreferenceItem.REPORT_ISSUE -> Browser.openUrl(parentActivity, "https://github.com/defymatrix/LastGram/issues/new")
         }
     }
 
