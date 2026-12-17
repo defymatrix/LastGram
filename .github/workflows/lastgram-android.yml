@@ -352,13 +352,23 @@ jobs:
           stable="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/lastgram" --jq '.object.sha')"
           behind="$(gh api "repos/$GITHUB_REPOSITORY/compare/$stable...$GITHUB_SHA" --jq '.behind_by')"
           [[ "$behind" == "0" ]]
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')"
+          latest_version="${latest#v}"
+          [[ "$latest_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$version" != "$latest_version" && "$(printf '%s\n%s\n' "$latest_version" "$version" | sort -V | tail -n1)" == "$version" ]]
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "Release tag already exists; refusing to reuse it." >&2
+            exit 1
+          fi
           gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt \
             --title "LastGram $version" "${notes[@]}" --target "$GITHUB_SHA" --draft
-          # Verify all uploaded hashes against the just-built local files before publishing.
+          # Read the REST asset digest rather than depend on gh's projected asset fields.
+          release_id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\" and .draft == true) | .id")"
+          [[ "$release_id" =~ ^[0-9]+$ ]]
           for file in dist/*.apk dist/SHA256SUMS.txt; do
             name="$(basename "$file")"
             expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
-            actual="$(gh release view "$tag" --json assets --jq ".assets[] | select(.name == \"$name\") | .digest")"
+            actual="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name == \"$name\" and .state == \"uploaded\") | .digest")"
             [[ "$actual" == "$expected" ]]
           done
           current="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/lastgram" --jq '.object.sha')"
@@ -370,6 +380,8 @@ jobs:
           gh release edit "$tag" --draft=false --latest
           published="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')"
           [[ "$published" == "$tag" ]]
+          tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')"
+          [[ "$tag_sha" == "$GITHUB_SHA" ]]
           if [[ "$GITHUB_REF" == refs/heads/release/* ]]; then
             candidate="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')"
             if [[ "$candidate" == "$GITHUB_SHA" ]]; then

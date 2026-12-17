@@ -174,7 +174,8 @@ public final class LastGramUpdater {
             if (!"uploaded".equals(asset.optString("state")) || !ReleaseUpdatePolicy.validSize(size)
                     || !ReleaseUpdatePolicy.validDigest(digest)
                     || !ReleaseUpdatePolicy.downloadUrl(tag, name).equals(url)) throw new IOException("Invalid asset");
-            String notes = json.optString("body", "").trim();
+            String notes = json.optString("body", "").trim()
+                    .replaceAll("(?m)^#{1,6}\\s+", "").replaceAll("(?m)^[-*]\\s+", "• ");
             if (notes.length() > 1600) notes = notes.substring(0, 1600);
             match = new Release(version, arch, name, digest.substring(7), url, notes, size);
         }
@@ -257,7 +258,7 @@ public final class LastGramUpdater {
                         if (bytes != release.size || cancelled.get()) throw new IOException("Incomplete download");
                     } finally { c.disconnect(); }
                     verify(app, part, release, cancelled);
-                    if (!part.renameTo(apk)) throw new IOException("Cannot finalize APK");
+                    if (cancelled.get() || !part.renameTo(apk)) throw new IOException("Cannot finalize APK");
                     verified = true;
                 }
             } catch (Exception ignored) {
