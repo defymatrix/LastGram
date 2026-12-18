@@ -9,7 +9,7 @@
  
  Licensed under the GNU GPL v. 3 or later, with the additional terms
  in ADDITIONAL_TERMS.md at the root of the repository.
- 
+
 */
 
 package com.exteragram.messenger.preferences
@@ -30,7 +30,6 @@ import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.messenger.Utilities
-import org.telegram.messenger.browser.Browser
 import org.telegram.tgnet.TLRPC
 import org.telegram.tgnet.tl.TL_account
 import org.telegram.ui.ActionBar.AlertDialog
@@ -52,7 +51,6 @@ class OtherPreferencesActivity : BasePreferencesActivity() {
         DELETE_ACCOUNT,
         CLOUD_SETTINGS,
         SUPPORTERS,
-        LICENSES,
         CHECK_UPDATES;
 
         val id: Int = ordinal + 1
@@ -71,8 +69,7 @@ class OtherPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader(getString(R.string.LastGramSupporters)))
         items.add(uButton(OtherItem.SUPPORTERS, getString(R.string.LastGramSupporters), R.drawable.msg_fave, linkAlias = "lastgramSupporters"))
         items.add(UItem.asShadow())
-        items.add(uButton(OtherItem.CHECK_UPDATES, getString(R.string.LastGramCheckUpdates), R.drawable.menu_download_off_24, linkAlias = "checkUpdates"))
-        items.add(uButton(OtherItem.LICENSES, getString(R.string.LastGramOpenSourceNotices), R.drawable.pillstack_github, showDivider = false))
+        items.add(uButton(OtherItem.CHECK_UPDATES, getString(R.string.LastGramCheckUpdates), R.drawable.menu_download_off_24, linkAlias = "checkUpdates", showDivider = false))
         items.add(UItem.asShadow())
     }
 
@@ -85,14 +82,6 @@ class OtherPreferencesActivity : BasePreferencesActivity() {
             OtherItem.CHECK_UPDATES -> com.exteragram.messenger.updater.LastGramUpdater.check(parentActivity, true)
             OtherItem.CLOUD_SETTINGS -> SavedMessagesSettings.show(this)
             OtherItem.SUPPORTERS -> LastGramSupporters.show(this)
-            OtherItem.LICENSES -> showDialog(AlertDialog.Builder(parentActivity)
-                .setTitle(getString(R.string.LastGramOpenSourceNotices))
-                .setMessage(getString(R.string.LastGramUpstreamAttribution))
-                .setPositiveButton("exteraGram") { _, _ ->
-                    Browser.openUrl(parentActivity, "https://github.com/exteraSquad/exteraGram")
-                }
-                .setNegativeButton(getString(R.string.Close), null)
-                .create())
             OtherItem.RESET_SETTINGS -> handleResetSettingsClick()
             OtherItem.DELETE_ACCOUNT -> handleDeleteAccountClick()
         }
