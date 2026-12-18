@@ -180,6 +180,8 @@ var defaultProfileTab by EnumPref(DefaultProfileTab.DEFAULT)
 var hideArchiveFolder by BooleanPref(false)
 var archiveOnPull by BooleanPref(false)
 var disableUnarchiveSwipe by BooleanPref(true)
+var ghostHideTyping by BooleanPref(false)
+var ghostHideRead by BooleanPref(false)
 var doNotUseProxy by IntegerPref(0)
 
 fun isProxyDisabledOn(condition: ProxyDisableCondition) = (doNotUseProxy and condition.flag) != 0

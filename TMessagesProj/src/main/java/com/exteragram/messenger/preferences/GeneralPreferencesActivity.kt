@@ -67,7 +67,9 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         HIDE_ARCHIVE_FOLDER,
         ARCHIVE_ON_PULL,
         DISABLE_UNARCHIVE_SWIPE,
-        DISABLE_NOTIFICATION_DELAY;
+        DISABLE_NOTIFICATION_DELAY,
+        GHOST_HIDE_TYPING,
+        GHOST_HIDE_READ;
 
         val id: Int = ordinal + 1
     }
@@ -143,6 +145,11 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         items.addIf(!hideArchiveFolder, uCheck(GeneralItem.ARCHIVE_ON_PULL, getString(R.string.ArchiveOnPull), archiveOnPull, linkAlias = "archiveOnPull"))
         items.add(uCheck(GeneralItem.DISABLE_UNARCHIVE_SWIPE, getString(R.string.DisableUnarchiveSwipe), disableUnarchiveSwipe, linkAlias = "disableUnarchiveSwipe"))
         items.add(UItem.asShadow(getString(R.string.DisableUnarchiveSwipeInfo)))
+
+        items.add(UItem.asHeader(getString(R.string.LastGramGhostMode)))
+        items.add(uCheck(GeneralItem.GHOST_HIDE_TYPING, getString(R.string.LastGramGhostHideTyping), ghostHideTyping, linkAlias = "ghostHideTyping"))
+        items.add(uCheck(GeneralItem.GHOST_HIDE_READ, getString(R.string.LastGramGhostHideRead), ghostHideRead, linkAlias = "ghostHideRead"))
+        items.add(UItem.asShadow(getString(R.string.LastGramGhostModeInfo)))
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
@@ -195,6 +202,8 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
             }
             GeneralItem.ARCHIVE_ON_PULL -> toggleBooleanSettingAndRefresh(item) { archiveOnPull = it }
             GeneralItem.DISABLE_UNARCHIVE_SWIPE -> toggleBooleanSettingAndRefresh(item) { disableUnarchiveSwipe = it }
+            GeneralItem.GHOST_HIDE_TYPING -> toggleBooleanSettingAndRefresh(item) { ghostHideTyping = it }
+            GeneralItem.GHOST_HIDE_READ -> toggleBooleanSettingAndRefresh(item) { ghostHideRead = it }
             else -> {}
         }
     }
