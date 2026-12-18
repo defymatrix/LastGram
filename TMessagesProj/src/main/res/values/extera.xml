@@ -35,6 +35,8 @@
     <string name="LastGramGhostHideTyping">Don\'t send typing status</string>
     <string name="LastGramGhostHideRead">Don\'t send read receipts</string>
     <string name="LastGramGhostModeInfo">Hide your typing/recording status and message read receipts from other users.</string>
+    <string name="LastGramGhostChatSendTyping">Send typing status</string>
+    <string name="LastGramGhostChatSendRead">Send read receipts</string>
     <string name="LastGramPremiumLimitsDescription">Up to %1$d channels, %2$d folders, %3$d pins, %4$d public links and more.</string>
 
     <!-- Main Menu -->

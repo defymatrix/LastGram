@@ -182,6 +182,62 @@ var archiveOnPull by BooleanPref(false)
 var disableUnarchiveSwipe by BooleanPref(true)
 var ghostHideTyping by BooleanPref(false)
 var ghostHideRead by BooleanPref(false)
+var ghostAllowTypingDialogs by StringSetPref(emptySet())
+var ghostBlockTypingDialogs by StringSetPref(emptySet())
+var ghostAllowReadDialogs by StringSetPref(emptySet())
+var ghostBlockReadDialogs by StringSetPref(emptySet())
+
+fun shouldHideTyping(dialogId: Long): Boolean {
+    if (dialogId == 0L) return ghostHideTyping
+    val key = dialogId.toString()
+    return when {
+        ghostAllowTypingDialogs.contains(key) -> false
+        ghostBlockTypingDialogs.contains(key) -> true
+        else -> ghostHideTyping
+    }
+}
+
+fun shouldHideRead(dialogId: Long): Boolean {
+    if (dialogId == 0L) return ghostHideRead
+    val key = dialogId.toString()
+    return when {
+        ghostAllowReadDialogs.contains(key) -> false
+        ghostBlockReadDialogs.contains(key) -> true
+        else -> ghostHideRead
+    }
+}
+
+fun setChatSendTyping(dialogId: Long, sendTyping: Boolean) {
+    if (dialogId == 0L) return
+    val key = dialogId.toString()
+    val allow = HashSet(ghostAllowTypingDialogs)
+    val block = HashSet(ghostBlockTypingDialogs)
+    allow.remove(key)
+    block.remove(key)
+    if (sendTyping && ghostHideTyping) {
+        allow.add(key)
+    } else if (!sendTyping && !ghostHideTyping) {
+        block.add(key)
+    }
+    ghostAllowTypingDialogs = allow
+    ghostBlockTypingDialogs = block
+}
+
+fun setChatSendRead(dialogId: Long, sendRead: Boolean) {
+    if (dialogId == 0L) return
+    val key = dialogId.toString()
+    val allow = HashSet(ghostAllowReadDialogs)
+    val block = HashSet(ghostBlockReadDialogs)
+    allow.remove(key)
+    block.remove(key)
+    if (sendRead && ghostHideRead) {
+        allow.add(key)
+    } else if (!sendRead && !ghostHideRead) {
+        block.add(key)
+    }
+    ghostAllowReadDialogs = allow
+    ghostBlockReadDialogs = block
+}
 var doNotUseProxy by IntegerPref(0)
 
 fun isProxyDisabledOn(condition: ProxyDisableCondition) = (doNotUseProxy and condition.flag) != 0

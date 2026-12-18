@@ -11533,7 +11533,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean sendTyping(long dialogId, long threadMsgId, int action, String emojicon, int classGuid) {
-        if (ExteraConfig.getGhostHideTyping()) {
+        if (ExteraConfig.shouldHideTyping(dialogId)) {
             return false;
         }
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
@@ -14630,7 +14630,7 @@ public class MessagesController extends BaseController implements NotificationCe
         long dialogId = messageObject.getDialogId();
         getMessagesStorage().markMessagesContentAsRead(dialogId, arrayList, 0, 0);
         getNotificationCenter().postNotificationName(NotificationCenter.messagesReadContent, dialogId, arrayList);
-        if (ExteraConfig.getGhostHideRead()) {
+        if (ExteraConfig.shouldHideRead(dialogId)) {
             return;
         }
         if (messageObject.getId() < 0) {
@@ -14661,7 +14661,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public void markMentionMessageAsRead(int mid, long channelId, long did) {
         getMessagesStorage().markMentionMessageAsRead(did, mid, did);
-        if (ExteraConfig.getGhostHideRead()) {
+        if (ExteraConfig.shouldHideRead(did)) {
             return;
         }
         if (channelId != 0) {
@@ -14770,7 +14770,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMessageAsRead(long dialogId, long randomId, int ttl) {
-        if (ExteraConfig.getGhostHideRead()) {
+        if (ExteraConfig.shouldHideRead(dialogId)) {
             return;
         }
         if (randomId == 0 || dialogId == 0 || ttl <= 0 && ttl != Integer.MIN_VALUE) {
@@ -14793,7 +14793,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
-        if (ExteraConfig.getGhostHideRead()) {
+        if (ExteraConfig.shouldHideRead(task.dialogId)) {
             return;
         }
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
@@ -14902,7 +14902,7 @@ public class MessagesController extends BaseController implements NotificationCe
             return;
         }
         getMessagesStorage().resetMentionsCount(dialogId, topicId, 0);
-        if (ExteraConfig.getGhostHideRead()) {
+        if (ExteraConfig.shouldHideRead(dialogId)) {
             return;
         }
         TLRPC.TL_messages_readMentions req = new TLRPC.TL_messages_readMentions();

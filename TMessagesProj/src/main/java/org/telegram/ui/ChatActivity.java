@@ -1961,6 +1961,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int recent_actions = 93;
     private final static int show_pinned = 94;
     private final static int export_history = 98;
+    private final static int ghost_mode = 99;
 
     private final static int id_chat_compose_panel = 1000;
 
@@ -4360,6 +4361,41 @@ public class ChatActivity extends BaseFragment implements
                     toggleMute(false);
                 } else if (id == export_history) {
                     ExportActivity.open(ChatActivity.this, getMessagesController().getInputPeer(getDialogId()), 0, null);
+                } else if (id == ghost_mode) {
+                    if (getParentActivity() == null) {
+                        return;
+                    }
+                    long targetDialogId = getDialogId();
+                    LinearLayout layout = new LinearLayout(getParentActivity());
+                    layout.setOrientation(LinearLayout.VERTICAL);
+
+                    CheckBoxCell typingCell = new CheckBoxCell(getParentActivity(), 1, getResourceProvider());
+                    typingCell.setBackground(Theme.getSelectorDrawable(false));
+                    typingCell.setText(LocaleController.getString(R.string.LastGramGhostChatSendTyping), "", !ExteraConfig.shouldHideTyping(targetDialogId), true);
+                    typingCell.setPadding(AndroidUtilities.dp(7), 0, AndroidUtilities.dp(7), 0);
+                    typingCell.setOnClickListener(v -> {
+                        boolean next = !typingCell.isChecked();
+                        typingCell.setChecked(next, true);
+                        ExteraConfig.setChatSendTyping(targetDialogId, next);
+                    });
+                    layout.addView(typingCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+
+                    CheckBoxCell readCell = new CheckBoxCell(getParentActivity(), 1, getResourceProvider());
+                    readCell.setBackground(Theme.getSelectorDrawable(false));
+                    readCell.setText(LocaleController.getString(R.string.LastGramGhostChatSendRead), "", !ExteraConfig.shouldHideRead(targetDialogId), false);
+                    readCell.setPadding(AndroidUtilities.dp(7), 0, AndroidUtilities.dp(7), 0);
+                    readCell.setOnClickListener(v -> {
+                        boolean next = !readCell.isChecked();
+                        readCell.setChecked(next, true);
+                        ExteraConfig.setChatSendRead(targetDialogId, next);
+                    });
+                    layout.addView(readCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+
+                    showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                        .setTitle(LocaleController.getString(R.string.LastGramGhostMode))
+                        .setView(layout)
+                        .setPositiveButton(LocaleController.getString(R.string.Done), null)
+                        .create());
                 } else if (id == add_shortcut) {
                     try {
                         getMediaDataController().installShortcut(currentUser.id, MediaDataController.SHORTCUT_TYPE_USER_OR_CHAT);
@@ -4881,6 +4917,9 @@ public class ChatActivity extends BaseFragment implements
             }
             if (currentUser != null && currentUser.self && chatMode == MODE_DEFAULT) {
                 headerItem.lazilyAddSubItem(export_history, R.drawable.msg_download, LocaleController.getString(R.string.ExportChatHistory));
+            }
+            if ((currentUser == null || (!UserObject.isUserSelf(currentUser) && !UserObject.isReplyUser(currentUser) && currentUser.id != UserObject.VERIFY)) && (currentChat == null || !ChatObject.isChannel(currentChat) || currentChat.megagroup)) {
+                headerItem.lazilyAddSubItem(ghost_mode, R.drawable.msg_secret, LocaleController.getString(R.string.LastGramGhostMode));
             }
             if (!isTopic && !ChatObject.isMonoForum(currentChat)) {
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
