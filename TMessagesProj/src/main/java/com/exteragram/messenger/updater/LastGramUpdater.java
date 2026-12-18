@@ -1,6 +1,7 @@
 package com.exteragram.messenger.updater;
 
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
@@ -17,7 +18,13 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.app.NotificationChannelCompat;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.FileProvider;
+
+import com.exteragram.messenger.icons.IconManager;
+import com.exteragram.messenger.utils.AppUtils;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -36,6 +43,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -49,11 +57,31 @@ import java.util.zip.ZipFile;
 public final class LastGramUpdater {
     private static final long DAY = 24L * 60 * 60 * 1000;
     private static final long HOUR = 60L * 60 * 1000;
-    private static final AtomicBoolean busy = new AtomicBoolean();
-    private static boolean offerShowing;
     private static final String PREFS = "lastgram_updates";
+    private static final String CHANNEL_ID = "lastgram_updates";
+    private static final int NOTIFICATION_ID = 8732834;
+
+    private static final AtomicBoolean busy = new AtomicBoolean();
+    private static final AtomicBoolean downloading = new AtomicBoolean();
+    private static final AtomicBoolean downloadCancelled = new AtomicBoolean();
+    private static final AtomicBoolean cleanedOnce = new AtomicBoolean();
+
+    private static boolean offerShowing;
+    private static volatile int downloadProgress;
+    private static volatile Release activeRelease;
+    private static volatile WeakReference<Activity> activeActivity = new WeakReference<>(null);
+    private static volatile ProgressUi activeProgressUi;
 
     private LastGramUpdater() {}
+
+    private static final class ProgressUi {
+        final AlertDialog dialog;
+        final ProgressBar bar;
+        final TextView percent;
+        ProgressUi(AlertDialog dialog, ProgressBar bar, TextView percent) {
+            this.dialog = dialog; this.bar = bar; this.percent = percent;
+        }
+    }
 
     private static String s(int id) { return LocaleController.getString(id); }
 
@@ -66,51 +94,116 @@ public final class LastGramUpdater {
         if (active(activity)) Toast.makeText(activity, s(text), Toast.LENGTH_SHORT).show();
     }
 
+    private static File updatesDir(Context app) {
+        return new File(app.getCacheDir(), "lastgram_updates");
+    }
+
+    private static File cachedApk(Context app, Release release) {
+        return new File(updatesDir(app), release.name);
+    }
+
     public static void check(Activity activity, boolean manual) {
-        if (!active(activity) || offerShowing || BuildVars.DEBUG_VERSION || BuildVars.PM_BUILD) return;
+        if (!active(activity) || BuildVars.DEBUG_VERSION || BuildVars.PM_BUILD) return;
+        activeActivity = new WeakReference<>(activity);
         Context app = activity.getApplicationContext();
+
+        if (downloading.get()) {
+            if (manual && activeRelease != null) showProgressDialog(activity, activeRelease);
+            return;
+        }
+        if (offerShowing) return;
+
         SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long now = System.currentTimeMillis();
         long next = prefs.getLong("next_check", 0);
-        if (!manual && next > now && next - now <= DAY) return;
+        if (!manual && next > now && next - now <= DAY) {
+            if (cleanedOnce.compareAndSet(false, true)) {
+                new Thread(() -> cleanupStaleApks(app), "LastGramUpdateCleanup").start();
+            }
+            return;
+        }
         if (!busy.compareAndSet(false, true)) {
             if (manual) toast(activity, R.string.LastGramUpdateChecking);
             return;
         }
         if (manual) toast(activity, R.string.LastGramUpdateChecking);
         new Thread(() -> {
+            cleanupStaleApks(app);
             Release found = null;
+            boolean alreadyDownloaded = false;
             boolean success = false;
             try {
                 PackageInfo installed = app.getPackageManager().getPackageInfo(app.getPackageName(), 0);
                 String arch = ReleaseUpdatePolicy.architecture(Process.is64Bit(), Build.SUPPORTED_ABIS);
                 if (arch == null) throw new IOException("Unsupported architecture");
                 found = fetch(installed.versionName, arch);
+                if (found != null) {
+                    File apk = cachedApk(app, found);
+                    if (apk.isFile()) {
+                        try {
+                            verify(app, apk, found, new AtomicBoolean());
+                            alreadyDownloaded = true;
+                        } catch (Exception ignored) {
+                            apk.delete();
+                        }
+                    }
+                }
                 success = true;
             } catch (Exception ignored) {
                 // No credentials or account identifiers are sent or logged.
             }
             final Release release = found;
+            final boolean ready = alreadyDownloaded;
             final boolean ok = success;
             AndroidUtilities.runOnUIThread(() -> {
                 busy.set(false);
+                Activity current = activeActivity.get();
+                if (!active(current)) current = activity;
                 // If the app left the foreground, don't show a dialog over the lock screen.
-                boolean canShow = active(activity);
+                boolean canShow = active(current);
                 long delay = ok && (release == null || canShow) ? DAY : HOUR;
                 prefs.edit().putLong("next_check", System.currentTimeMillis() + delay).apply();
-                if (!canShow) return;
-                if (release != null) offer(activity, release);
-                else if (manual) toast(activity, ok ? R.string.LastGramUpdateCurrent : R.string.LastGramUpdateCheckFailed);
+                if (!canShow || downloading.get()) return;
+                if (release != null) offer(current, release, ready);
+                else if (manual) toast(current, ok ? R.string.LastGramUpdateCurrent : R.string.LastGramUpdateCheckFailed);
             });
         }, "LastGramReleaseCheck").start();
     }
 
+    private static void cleanupStaleApks(Context app) {
+        if (downloading.get()) return;
+        File dir = updatesDir(app);
+        if (!dir.isDirectory()) return;
+        File[] files = dir.listFiles();
+        if (files == null || files.length == 0) return;
+        try {
+            PackageManager pm = app.getPackageManager();
+            PackageInfo installed = pm.getPackageInfo(app.getPackageName(), 0);
+            long installedCode = code(installed);
+            for (File f : files) {
+                if (!f.isFile()) continue;
+                String name = f.getName();
+                if (name.endsWith(".part.apk") || !name.endsWith(".apk")) {
+                    f.delete();
+                    continue;
+                }
+                PackageInfo candidate = pm.getPackageArchiveInfo(f.getAbsolutePath(), 0);
+                if (candidate == null || !app.getPackageName().equals(candidate.packageName)
+                        || !ReleaseUpdatePolicy.newer(candidate.versionName, installed.versionName)
+                        || code(candidate) <= installedCode) {
+                    f.delete();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     private static final class Release {
-        final String version, arch, name, digest, url, notes;
+        final String version, arch, name, digest, url;
         final long size;
-        Release(String version, String arch, String name, String digest, String url, String notes, long size) {
+        Release(String version, String arch, String name, String digest, String url, long size) {
             this.version = version; this.arch = arch; this.name = name; this.digest = digest;
-            this.url = url; this.notes = notes; this.size = size;
+            this.url = url; this.size = size;
         }
     }
 
@@ -174,20 +267,28 @@ public final class LastGramUpdater {
             if (!"uploaded".equals(asset.optString("state")) || !ReleaseUpdatePolicy.validSize(size)
                     || !ReleaseUpdatePolicy.validDigest(digest)
                     || !ReleaseUpdatePolicy.downloadUrl(tag, name).equals(url)) throw new IOException("Invalid asset");
-            String notes = json.optString("body", "").trim()
-                    .replaceAll("(?m)^#{1,6}\\s+", "").replaceAll("(?m)^[-*]\\s+", "• ");
-            if (notes.length() > 1600) notes = notes.substring(0, 1600);
-            match = new Release(version, arch, name, digest.substring(7), url, notes, size);
+            match = new Release(version, arch, name, digest.substring(7), url, size);
         }
         if (match == null) throw new IOException("Missing release asset");
         return match;
     }
 
-    private static void offer(Activity activity, Release release) {
+    private static void offer(Activity activity, Release release, boolean alreadyDownloaded) {
+        if (!active(activity)) return;
+        offerShowing = true;
+        if (alreadyDownloaded) {
+            File apk = cachedApk(activity.getApplicationContext(), release);
+            new AlertDialog.Builder(activity)
+                    .setOnDismissListener(d -> offerShowing = false)
+                    .setTitle(s(R.string.LastGramUpdateReady))
+                    .setMessage(LocaleController.formatString(R.string.LastGramUpdateInstallDetails, release.version))
+                    .setNegativeButton(s(R.string.LastGramUpdateLater), null)
+                    .setPositiveButton(s(R.string.LastGramUpdateInstall), (d, w) -> install(activity, apk, release))
+                    .show();
+            return;
+        }
         String description = LocaleController.formatString(R.string.LastGramUpdateDetails, release.version,
                 AndroidUtilities.formatFileSize(release.size));
-        if (!release.notes.isEmpty()) description += "\n\n" + release.notes;
-        offerShowing = true;
         new AlertDialog.Builder(activity)
                 .setOnDismissListener(d -> offerShowing = false)
                 .setTitle(s(R.string.LastGramUpdateAvailable))
@@ -197,32 +298,115 @@ public final class LastGramUpdater {
                 .show();
     }
 
-    private static void download(Activity activity, Release release) {
-        if (!active(activity) || !busy.compareAndSet(false, true)) return;
-        Context app = activity.getApplicationContext();
-        AtomicBoolean cancelled = new AtomicBoolean();
+    private static void showProgressDialog(Activity activity, Release release) {
+        if (!active(activity)) return;
+        if (activeProgressUi != null) {
+            try { activeProgressUi.dialog.dismiss(); } catch (Exception ignored) {}
+            activeProgressUi = null;
+        }
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
         int padding = AndroidUtilities.dp(24);
         content.setPadding(padding, AndroidUtilities.dp(12), padding, AndroidUtilities.dp(12));
         ProgressBar bar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
+        int current = downloadProgress;
+        bar.setProgress(current);
         TextView percent = new TextView(activity);
         percent.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
-        percent.setText("0%");
+        percent.setText(current + "%");
         content.addView(bar, new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(20)));
         content.addView(percent, new LinearLayout.LayoutParams(-1, -2));
+
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(s(R.string.LastGramUpdateDownloading))
                 .setView(content)
-                .setNegativeButton(s(R.string.Cancel), (d, w) -> cancelled.set(true))
-                .setOnDismissListener(d -> cancelled.set(true))
+                .setPositiveButton(s(R.string.Close), null)
+                .setNegativeButton(s(R.string.Cancel), (d, w) -> downloadCancelled.set(true))
                 .create();
+        ProgressUi ui = new ProgressUi(dialog, bar, percent);
+        dialog.setOnDismissListener(d -> {
+            if (activeProgressUi == ui) activeProgressUi = null;
+        });
+        activeProgressUi = ui;
         dialog.show();
+    }
+
+    private static void ensureNotificationChannel(Context app) {
+        NotificationManagerCompat manager = NotificationManagerCompat.from(app);
+        NotificationChannelCompat channel = new NotificationChannelCompat.Builder(
+                CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
+                .setName(s(R.string.LastGramUpdateDownloading))
+                .setLightsEnabled(false)
+                .setVibrationEnabled(false)
+                .setSound(null, null)
+                .build();
+        manager.createNotificationChannel(channel);
+    }
+
+    private static void notifyProgress(Context app, Release release, int progress) {
+        try {
+            ensureNotificationChannel(app);
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(app, CHANNEL_ID)
+                    .setSmallIcon(IconManager.getNotificationIcon())
+                    .setColor(AppUtils.getNotificationColor())
+                    .setOnlyAlertOnce(true)
+                    .setOngoing(true)
+                    .setSilent(true)
+                    .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                    .setContentTitle(s(R.string.LastGramUpdateDownloading))
+                    .setContentText(LocaleController.formatString(R.string.LastGramUpdateDetails, release.version, progress + "%"))
+                    .setProgress(100, progress, false);
+            NotificationManagerCompat.from(app).notify(NOTIFICATION_ID, builder.build());
+        } catch (SecurityException | RuntimeException ignored) {
+        }
+    }
+
+    private static void notifyReady(Context app, Release release) {
+        try {
+            ensureNotificationChannel(app);
+            Intent intent = new Intent(app, LaunchActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent pendingIntent = PendingIntent.getActivity(app, 0, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(app, CHANNEL_ID)
+                    .setSmallIcon(IconManager.getNotificationIcon())
+                    .setColor(AppUtils.getNotificationColor())
+                    .setAutoCancel(true)
+                    .setCategory(NotificationCompat.CATEGORY_STATUS)
+                    .setContentTitle(s(R.string.LastGramUpdateReady))
+                    .setContentText(LocaleController.formatString(R.string.LastGramUpdateInstallDetails, release.version))
+                    .setContentIntent(pendingIntent);
+            NotificationManagerCompat.from(app).notify(NOTIFICATION_ID, builder.build());
+        } catch (SecurityException | RuntimeException ignored) {
+        }
+    }
+
+    private static void cancelNotification(Context app) {
+        try {
+            NotificationManagerCompat.from(app).cancel(NOTIFICATION_ID);
+        } catch (SecurityException | RuntimeException ignored) {
+        }
+    }
+
+    private static void download(Activity activity, Release release) {
+        if (!active(activity)) return;
+        activeActivity = new WeakReference<>(activity);
+        if (!downloading.compareAndSet(false, true)) {
+            if (activeRelease != null) showProgressDialog(activity, activeRelease);
+            return;
+        }
+        downloadCancelled.set(false);
+        downloadProgress = 0;
+        activeRelease = release;
+        Context app = activity.getApplicationContext();
+
+        showProgressDialog(activity, release);
+        notifyProgress(app, release, 0);
 
         new Thread(() -> {
-            File dir = new File(app.getCacheDir(), "lastgram_updates");
-            File apk = new File(dir, release.name);
+            File dir = updatesDir(app);
+            File apk = cachedApk(app, release);
             File part = new File(dir, release.name + ".part.apk");
             boolean verified = false;
             try {
@@ -231,11 +415,11 @@ public final class LastGramUpdater {
                 if (old != null) for (File f : old) if (!f.equals(apk) && f.isFile()) f.delete();
                 if (apk.isFile()) {
                     try {
-                        verify(app, apk, release, cancelled);
+                        verify(app, apk, release, downloadCancelled);
                         verified = true;
                     } catch (Exception ignored) { apk.delete(); }
                 }
-                if (!verified && !cancelled.get()) {
+                if (!verified && !downloadCancelled.get()) {
                     HttpURLConnection c = connect(release.url, false);
                     try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(part)) {
                         long length = c.getContentLengthLong();
@@ -244,21 +428,27 @@ public final class LastGramUpdater {
                         long bytes = 0;
                         int n, last = -1;
                         while ((n = in.read(buf)) != -1) {
-                            if (cancelled.get() || bytes + n > release.size) throw new IOException("Download stopped");
+                            if (downloadCancelled.get() || bytes + n > release.size) throw new IOException("Download stopped");
                             out.write(buf, 0, n);
                             bytes += n;
                             int value = (int) (bytes * 100 / release.size);
                             if (value != last) {
                                 last = value;
+                                downloadProgress = value;
+                                notifyProgress(app, release, value);
                                 AndroidUtilities.runOnUIThread(() -> {
-                                    if (!cancelled.get()) { bar.setProgress(value); percent.setText(value + "%"); }
+                                    ProgressUi ui = activeProgressUi;
+                                    if (ui != null && !downloadCancelled.get()) {
+                                        ui.bar.setProgress(value);
+                                        ui.percent.setText(value + "%");
+                                    }
                                 });
                             }
                         }
-                        if (bytes != release.size || cancelled.get()) throw new IOException("Incomplete download");
+                        if (bytes != release.size || downloadCancelled.get()) throw new IOException("Incomplete download");
                     } finally { c.disconnect(); }
-                    verify(app, part, release, cancelled);
-                    if (cancelled.get() || !part.renameTo(apk)) throw new IOException("Cannot finalize APK");
+                    verify(app, part, release, downloadCancelled);
+                    if (downloadCancelled.get() || !part.renameTo(apk)) throw new IOException("Cannot finalize APK");
                     verified = true;
                 }
             } catch (Exception ignored) {
@@ -268,16 +458,32 @@ public final class LastGramUpdater {
             }
             final boolean ok = verified;
             AndroidUtilities.runOnUIThread(() -> {
-                boolean wasCancelled = cancelled.get();
-                busy.set(false);
-                dialog.dismiss();
-                if (wasCancelled || !active(activity)) return;
-                if (!ok) { toast(activity, R.string.LastGramUpdateDownloadFailed); return; }
-                new AlertDialog.Builder(activity)
+                boolean wasCancelled = downloadCancelled.get();
+                downloading.set(false);
+                activeRelease = null;
+                ProgressUi ui = activeProgressUi;
+                activeProgressUi = null;
+                if (ui != null) {
+                    try { ui.dialog.dismiss(); } catch (Exception ignored) {}
+                }
+                if (wasCancelled) {
+                    cancelNotification(app);
+                    return;
+                }
+                if (!ok) {
+                    cancelNotification(app);
+                    Activity current = activeActivity.get();
+                    if (active(current)) toast(current, R.string.LastGramUpdateDownloadFailed);
+                    return;
+                }
+                notifyReady(app, release);
+                Activity current = activeActivity.get();
+                if (!active(current)) return;
+                new AlertDialog.Builder(current)
                         .setTitle(s(R.string.LastGramUpdateReady))
                         .setMessage(LocaleController.formatString(R.string.LastGramUpdateInstallDetails, release.version))
                         .setNegativeButton(s(R.string.LastGramUpdateLater), null)
-                        .setPositiveButton(s(R.string.LastGramUpdateInstall), (d, w) -> install(activity, apk, release))
+                        .setPositiveButton(s(R.string.LastGramUpdateInstall), (d, w) -> install(current, apk, release))
                         .show();
             });
         }, "LastGramReleaseDownload").start();
