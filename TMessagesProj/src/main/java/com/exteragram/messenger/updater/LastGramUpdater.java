@@ -358,7 +358,7 @@ public final class LastGramUpdater {
                     .setContentText(LocaleController.formatString(R.string.LastGramUpdateDetails, release.version, progress + "%"))
                     .setProgress(100, progress, false);
             NotificationManagerCompat.from(app).notify(NOTIFICATION_ID, builder.build());
-        } catch (SecurityException | RuntimeException ignored) {
+        } catch (RuntimeException ignored) {
         }
     }
 
@@ -378,14 +378,14 @@ public final class LastGramUpdater {
                     .setContentText(LocaleController.formatString(R.string.LastGramUpdateInstallDetails, release.version))
                     .setContentIntent(pendingIntent);
             NotificationManagerCompat.from(app).notify(NOTIFICATION_ID, builder.build());
-        } catch (SecurityException | RuntimeException ignored) {
+        } catch (RuntimeException ignored) {
         }
     }
 
     private static void cancelNotification(Context app) {
         try {
             NotificationManagerCompat.from(app).cancel(NOTIFICATION_ID);
-        } catch (SecurityException | RuntimeException ignored) {
+        } catch (RuntimeException ignored) {
         }
     }
 
