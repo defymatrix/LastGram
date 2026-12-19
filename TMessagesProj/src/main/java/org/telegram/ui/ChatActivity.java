@@ -34827,12 +34827,7 @@ public class ChatActivity extends BaseFragment implements
                         } else if (selectedObject != null && selectedObject.messageOwner != null && selectedObject.messageOwner.originalLanguage != null) {
                             waitForLangDetection.set(false);
                             String fromLang = selectedObject.messageOwner.originalLanguage;
-                            cell.setVisibility(
-                                    fromLang != null && (!TextUtils.equals(TranslatorUtils.primaryLanguageOf(fromLang), TranslatorUtils.primaryLanguageOf(toLang)) || fromLang.equals(TranslateController.UNKNOWN_LANGUAGE)) && (
-                                            translateEnabled && !TranslatorUtils.isRestrictedLanguage(fromLang) ||
-                                                    (currentChat != null && (currentChat.has_link || ChatObject.isPublic(currentChat)) || selectedObject.messageOwner.fwd_from != null) && ("uk".equals(fromLang) || "ru".equals(fromLang))
-                                    ) ? View.VISIBLE : View.GONE
-                            );
+                            cell.setVisibility(translateEnabled ? View.VISIBLE : View.GONE);
                             cell.setOnClickListener(e -> {
                                 if (selectedObject == null || i >= options.size() || getParentActivity() == null) {
                                     return;
