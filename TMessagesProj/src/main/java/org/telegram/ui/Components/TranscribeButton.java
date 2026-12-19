@@ -29,6 +29,7 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 
 import com.exteragram.messenger.ExteraConfig;
 import com.exteragram.messenger.speech.VoiceRecognitionController;
+import com.exteragram.messenger.speech.ui.RecognitionModelDialogs;
 import com.exteragram.messenger.speech.utils.MediaLoader;
 import com.exteragram.messenger.utils.chats.ChatUtils;
 import org.telegram.messenger.AccountInstance;
@@ -47,11 +48,15 @@ import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.RequestDelegate;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell;
+import org.telegram.ui.LaunchActivity;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 public class TranscribeButton {
@@ -215,7 +220,7 @@ public class TranscribeButton {
         boolean processClick, toOpen = !shouldBeOpen;
         if (!shouldBeOpen) {
             processClick = !loading;
-            if ((premium || canTranscribeTrial(parent.getMessageObject()) || VoiceRecognitionController.isCustomRecognitionEnabled()) && parent.getMessageObject().isSent()) {
+            if (parent.getMessageObject() != null && parent.getMessageObject().isSent()) {
                 setLoading(true, true);
             }
         } else {
@@ -744,6 +749,10 @@ public class TranscribeButton {
                                         transcribeOperationsByDialogPosition.remove(reqInfoHash(messageObject));
                                     }
                                     NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject);
+                                    if (!UserConfig.getInstance(account).isPremium() && !VoiceRecognitionController.isCustomRecognitionEnabled()
+                                            && ("PREMIUM_ACCOUNT_REQUIRED".equals(err.text) || "TRIAL_EXHAUSTED".equals(err.text))) {
+                                        promptLocalRecognition(messageObject, delegate);
+                                    }
                                 });
                             }
                             return;
@@ -768,7 +777,7 @@ public class TranscribeButton {
                     }
                 };
 
-                if (VoiceRecognitionController.isCustomRecognitionEnabled() && !UserConfig.getInstance(UserConfig.selectedAccount).isPremium()) {
+                if (VoiceRecognitionController.isCustomRecognitionEnabled() && !UserConfig.getInstance(account).isPremium()) {
                     MediaLoader.loadFiles(AccountInstance.getInstance(account), new ArrayList<>() {{
                         add(messageObject);
                     }}, count -> transcribeLocally(messageObject, requestDelegate));
@@ -786,6 +795,41 @@ public class TranscribeButton {
                 NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject, null, null, (Boolean) false, null);
             });
         }
+    }
+
+    private static void promptLocalRecognition(MessageObject messageObject, ChatMessageCell.ChatMessageCellDelegate delegate) {
+        VoiceRecognitionController controller = VoiceRecognitionController.getInstance();
+        List<VoiceRecognitionController.RecognitionModel> downloaded = controller.listDownloadedModels("vosk");
+        if (downloaded != null && !downloaded.isEmpty()) {
+            ExteraConfig.setRecognitionLanguage(downloaded.get(0).getLanguage());
+            transcribePressed(messageObject, true, delegate);
+            return;
+        }
+        BaseFragment fragment = LaunchActivity.getSafeLastFragment();
+        if (fragment == null) {
+            return;
+        }
+        List<VoiceRecognitionController.RecognitionModel> available = controller.listAvailableModels("vosk");
+        if (available == null || available.isEmpty()) {
+            return;
+        }
+        String appLang = Locale.getDefault().getLanguage();
+        VoiceRecognitionController.RecognitionModel match = null;
+        VoiceRecognitionController.RecognitionModel english = null;
+        for (VoiceRecognitionController.RecognitionModel m : available) {
+            if (m.getLanguage().equalsIgnoreCase(appLang)) {
+                match = m;
+                break;
+            }
+            if ("en".equalsIgnoreCase(m.getLanguage())) {
+                english = m;
+            }
+        }
+        VoiceRecognitionController.RecognitionModel target = match != null ? match : (english != null ? english : available.get(0));
+        RecognitionModelDialogs.showDownloadDialog(fragment, target.getLanguage(), target, () -> {
+            ExteraConfig.setRecognitionLanguage(target.getLanguage());
+            transcribePressed(messageObject, true, delegate);
+        });
     }
 
     private static void transcribeLocally(MessageObject messageObject, RequestDelegate onComplete) {
