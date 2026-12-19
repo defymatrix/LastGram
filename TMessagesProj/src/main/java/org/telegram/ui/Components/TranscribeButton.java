@@ -48,6 +48,7 @@ import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.RequestDelegate;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell;
@@ -56,7 +57,6 @@ import org.telegram.ui.LaunchActivity;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 public class TranscribeButton {
@@ -798,38 +798,48 @@ public class TranscribeButton {
     }
 
     private static void promptLocalRecognition(MessageObject messageObject, ChatMessageCell.ChatMessageCellDelegate delegate) {
-        VoiceRecognitionController controller = VoiceRecognitionController.getInstance();
-        List<VoiceRecognitionController.RecognitionModel> downloaded = controller.listDownloadedModels("vosk");
-        if (downloaded != null && !downloaded.isEmpty()) {
-            ExteraConfig.setRecognitionLanguage(downloaded.get(0).getLanguage());
-            transcribePressed(messageObject, true, delegate);
-            return;
-        }
         BaseFragment fragment = LaunchActivity.getSafeLastFragment();
-        if (fragment == null) {
+        if (fragment == null || fragment.getContext() == null) {
             return;
         }
+        VoiceRecognitionController controller = VoiceRecognitionController.getInstance();
         List<VoiceRecognitionController.RecognitionModel> available = controller.listAvailableModels("vosk");
         if (available == null || available.isEmpty()) {
             return;
         }
-        String appLang = Locale.getDefault().getLanguage();
-        VoiceRecognitionController.RecognitionModel match = null;
-        VoiceRecognitionController.RecognitionModel english = null;
-        for (VoiceRecognitionController.RecognitionModel m : available) {
-            if (m.getLanguage().equalsIgnoreCase(appLang)) {
-                match = m;
-                break;
-            }
-            if ("en".equalsIgnoreCase(m.getLanguage())) {
-                english = m;
+        List<VoiceRecognitionController.RecognitionModel> downloaded = controller.listDownloadedModels("vosk");
+        java.util.HashSet<String> downloadedLangs = new java.util.HashSet<>();
+        if (downloaded != null) {
+            for (VoiceRecognitionController.RecognitionModel dm : downloaded) {
+                downloadedLangs.add(dm.getLanguage());
             }
         }
-        VoiceRecognitionController.RecognitionModel target = match != null ? match : (english != null ? english : available.get(0));
-        RecognitionModelDialogs.showDownloadDialog(fragment, target.getLanguage(), target, () -> {
-            ExteraConfig.setRecognitionLanguage(target.getLanguage());
-            transcribePressed(messageObject, true, delegate);
-        });
+        CharSequence[] items = new CharSequence[available.size()];
+        for (int i = 0; i < available.size(); i++) {
+            VoiceRecognitionController.RecognitionModel m = available.get(i);
+            CharSequence label = RecognitionModelDialogs.getRecognitionLanguageOption(m.getLanguage());
+            if (downloadedLangs.contains(m.getLanguage())) {
+                items[i] = label + " (Downloaded)";
+            } else {
+                items[i] = label + " (" + AndroidUtilities.formatFileSize(m.getSize()) + ")";
+            }
+        }
+        new AlertDialog.Builder(fragment.getContext())
+                .setTitle(org.telegram.messenger.LocaleController.getString(R.string.RecognitionLanguage))
+                .setItems(items, (dialog, which) -> {
+                    VoiceRecognitionController.RecognitionModel target = available.get(which);
+                    if (downloadedLangs.contains(target.getLanguage())) {
+                        ExteraConfig.setRecognitionLanguage(target.getLanguage());
+                        transcribePressed(messageObject, true, delegate);
+                    } else {
+                        RecognitionModelDialogs.showDownloadDialog(fragment, target.getLanguage(), target, () -> {
+                            ExteraConfig.setRecognitionLanguage(target.getLanguage());
+                            transcribePressed(messageObject, true, delegate);
+                        });
+                    }
+                })
+                .setNegativeButton(org.telegram.messenger.LocaleController.getString(R.string.Cancel), null)
+                .show();
     }
 
     private static void transcribeLocally(MessageObject messageObject, RequestDelegate onComplete) {

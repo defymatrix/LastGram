@@ -34860,18 +34860,12 @@ public class ChatActivity extends BaseFragment implements
                             });
                         } else if (LanguageDetector.hasSupport()) {
                             final String[] fromLang = {null};
-                            cell.setVisibility(View.GONE);
-                            waitForLangDetection.set(true);
+                            cell.setVisibility(translateEnabled ? View.VISIBLE : View.GONE);
+                            waitForLangDetection.set(false);
                             LanguageDetector.detectLanguage(
                                     finalMessageText.toString(),
                                     (String lang) -> {
                                         fromLang[0] = lang;
-                                        if (fromLang[0] != null && (!TextUtils.equals(TranslatorUtils.primaryLanguageOf(fromLang[0]), TranslatorUtils.primaryLanguageOf(toLang)) || fromLang[0].equals(TranslateController.UNKNOWN_LANGUAGE)) && (
-                                                translateEnabled && !TranslatorUtils.isRestrictedLanguage(fromLang[0]) ||
-                                                        (currentChat != null && (currentChat.has_link || ChatObject.isPublic(currentChat)) || selectedObject.messageOwner.fwd_from != null) && ("uk".equals(fromLang[0]) || "ru".equals(fromLang[0]))
-                                        )) {
-                                            cell.setVisibility(View.VISIBLE);
-                                        }
                                         waitForLangDetection.set(false);
                                         if (onLangDetectionDone.get() != null) {
                                             onLangDetectionDone.get().run();
@@ -34921,6 +34915,7 @@ public class ChatActivity extends BaseFragment implements
                                 }
                             }, 250);
                         } else if (translateEnabled) {
+                            cell.setVisibility(View.VISIBLE);
                             cell.setOnClickListener(e -> {
                                 if (selectedObject == null || i >= options.size() || getParentActivity() == null) {
                                     return;
